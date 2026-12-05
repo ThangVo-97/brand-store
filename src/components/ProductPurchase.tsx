@@ -10,7 +10,7 @@ import { formatVnd, mlToOz } from "@/lib/format";
 import { useCart } from "@/lib/cart-store";
 import LazyBottleCanvas from "./three/LazyBottleCanvas";
 import { CardIcon, ChatIcon, RotateIcon, TruckIcon } from "./icons";
-import { brand } from "@/brand/brand";
+import { useBrand } from "@/site/BrandProvider";
 
 function Switch({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
   return (
@@ -36,6 +36,7 @@ export function ProductPurchase({ product, locale, t, hero }: { product: Product
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const add = useCart((s) => s.add);
+  const brand = useBrand();
 
   const variant = product.variants.find((v) => v.id === variantId) ?? defaultVariant;
   if (!variant) return null;
@@ -85,7 +86,7 @@ export function ProductPurchase({ product, locale, t, hero }: { product: Product
       {/* Purchase panel */}
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-7">
         <div className="flex flex-col gap-3.5">
-          <p className="eyebrow animate-fade-up">{brand.productLine} · {t.collectionName}</p>
+          <p className="eyebrow animate-fade-up">{[brand.productLine, brand.collectionName].filter(Boolean).join(" · ")}</p>
           <h1 className="animate-fade-up font-display text-[56px] font-normal leading-none [animation-delay:150ms] md:text-[72px]">{product.name}</h1>
           <p className="animate-fade-up font-display text-2xl italic text-sand [animation-delay:300ms]">{product.tagline}</p>
         </div>

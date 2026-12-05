@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { recordVnpayResult } from "@/lib/orders";
 import { verifyReturn } from "@/lib/vnpay";
 
 /**
@@ -15,11 +16,6 @@ export async function GET(req: NextRequest) {
   if (order.total !== r.amount) return NextResponse.json({ RspCode: "04", Message: "Invalid amount" });
   if (order.paymentStatus === "PAID") return NextResponse.json({ RspCode: "02", Message: "Order already confirmed" });
 
-  await prisma.order.update({
-    where: { id: order.id },
-    data: r.success
-      ? { paymentStatus: "PAID", paymentRef: r.transactionNo, status: order.status === "PENDING" ? "CONFIRMED" : order.status }
-      : { paymentStatus: "FAILED" },
-  });
+  await recordVnpayResult(order.id, r);
   return NextResponse.json({ RspCode: "00", Message: "Confirm Success" });
 }

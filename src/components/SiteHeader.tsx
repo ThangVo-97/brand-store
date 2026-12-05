@@ -7,9 +7,9 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useCart, cartTotals } from "@/lib/cart-store";
 import { BagIcon } from "./icons";
-import { brand } from "@/brand/brand";
+import type { NavItem } from "@/site/site";
 
-export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary["nav"] }) {
+export function SiteHeader({ locale, t, wordmark, nav }: { locale: Locale; t: Dictionary["nav"]; wordmark: string; nav: NavItem[] }) {
   const pathname = usePathname();
   const router = useRouter();
   const lines = useCart((s) => s.lines);
@@ -24,21 +24,15 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary["nav"]
   };
 
   const home = `/${locale}`;
-  const links = [
-    { href: `${home}#collection`, label: t.collection },
-    { href: `${home}#finder`, label: t.finder },
-    { href: `${home}#story`, label: t.story },
-    { href: `${home}#services`, label: t.boutique },
-  ];
 
   return (
     <header className="border-b border-ivory/10">
       <nav className="container-x flex flex-wrap items-center justify-between gap-5 py-5">
         <Link href={home} className="font-display text-[26px] font-medium tracking-[0.25em] text-ivory hover:text-ivory">
-          {brand.wordmark}
+          {wordmark}
         </Link>
         <div className="order-3 flex w-full flex-wrap gap-x-8 gap-y-2 text-[13px] uppercase tracking-[0.15em] md:order-none md:w-auto">
-          {links.map((l) => (
+          {nav.map((l) => (
             <Link key={l.href} href={l.href} className="text-sand hover:text-accent-light">
               {l.label}
             </Link>

@@ -1,6 +1,7 @@
 /**
  * Dữ liệu mẫu (thương hiệu demo: Maison – nước hoa niche).
  * Làm web mới: thay mảng `products` bên dưới bằng sản phẩm của thương hiệu mới.
+ * Thương hiệu + landing page: chỉnh trong admin → Giao diện (seed chỉ nạp bộ mẫu khi database chưa có).
  * Chạy: npm run db:seed
  *
  * LƯU Ý: giá và tồn kho dưới đây là GIÁ MẪU để demo,
@@ -9,6 +10,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, BottleShape, Mood } from "../src/generated/prisma/client";
+import { DEFAULT_PRESET } from "../src/site/presets";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
@@ -142,6 +144,28 @@ async function main() {
     }
   }
   console.log(`Seeded ${products.length} products.`);
+
+  // Thương hiệu + landing page mẫu: chỉ nạp lần đầu, không ghi đè chỉnh sửa trong admin
+  const hasSite = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { id: true } });
+  if (hasSite) {
+    console.log("Site settings already exist, kept as is.");
+  } else {
+    await prisma.$transaction([
+      prisma.siteSettings.create({ data: { id: "default", brand: DEFAULT_PRESET.brand } }),
+      prisma.landingSection.createMany({
+        data: DEFAULT_PRESET.sections.map((s, sortOrder) => ({
+          type: s.type,
+          sortOrder,
+          enabled: s.enabled,
+          anchor: s.anchor || null,
+          navLabelVi: s.navLabelVi || null,
+          navLabelEn: s.navLabelEn || null,
+          content: s.content as object,
+        })),
+      }),
+    ]);
+    console.log(`Seeded brand "${DEFAULT_PRESET.brand.name}" with ${DEFAULT_PRESET.sections.length} landing sections.`);
+  }
 }
 
 main()

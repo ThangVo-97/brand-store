@@ -131,3 +131,31 @@ model Subscriber {
   locale    String   @default("vi")
   createdAt DateTime @default(now())
 }
+
+/// Thương hiệu đang chạy (chỉ có một dòng, id = "default").
+/// Cấu trúc JSON được kiểm tra bằng Zod trong src/site/brand-schema.ts
+model SiteSettings {
+  id        String   @id @default("default")
+  brand     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Một khối trên landing page, lấy từ thư viện khối (src/site/sections)
+model LandingSection {
+  id         String   @id @default(cuid())
+  /// Loại khối, khớp với key trong thư viện: hero, collection, story…
+  type       String
+  sortOrder  Int      @default(0)
+  enabled    Boolean  @default(true)
+  /// id HTML để link tới, ví dụ "collection" → /vi#collection
+  anchor     String?
+  /// Có nhãn → hiện trên menu header
+  navLabelVi String?
+  navLabelEn String?
+  /// { settings: {...}, vi: {...}, en: {...} } theo cấu trúc của loại khối
+  content    Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([sortOrder])
+}

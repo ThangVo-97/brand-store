@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { logout } from "./actions";
-import { brand } from "@/brand/brand";
+import { getBrand } from "@/site/site";
 
-export function AdminShell({ children, active }: { children: React.ReactNode; active: "orders" | "products" }) {
+export async function AdminShell({ children, active }: { children: React.ReactNode; active: "orders" | "products" | "appearance" }) {
+  const brand = await getBrand();
   const tab = (href: string, label: string, on: boolean) => (
     <Link href={href} className={`px-3 py-2 text-sm ${on ? "bg-ivory text-ink" : "text-sand hover:text-accent-light"}`}>{label}</Link>
   );
@@ -15,6 +16,7 @@ export function AdminShell({ children, active }: { children: React.ReactNode; ac
             <nav className="flex gap-1">
               {tab("/admin", "Đơn hàng", active === "orders")}
               {tab("/admin/products", "Sản phẩm", active === "products")}
+              {tab("/admin/appearance", "Giao diện", active === "appearance")}
             </nav>
           </div>
           <div className="flex items-center gap-4 text-sm">

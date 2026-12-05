@@ -10,6 +10,12 @@ export const SHOP = {
   engravingMaxLength: 14,
   /** Số lượng tối đa của một dòng trong giỏ */
   maxQtyPerLine: 9,
+  /** Link thanh toán VNPay hết hạn sau số phút này */
+  vnpayLinkMinutes: 15,
+  /** Đơn VNPay chưa thanh toán sau số phút này sẽ bị huỷ, hoàn tồn kho */
+  unpaidVnpayMinutes: 30,
+  /** Đơn chuyển khoản chưa thanh toán sau số giờ này sẽ bị huỷ, hoàn tồn kho */
+  unpaidBankTransferHours: 48,
 } as const;
 
 export function calcShipping(subtotal: number) {

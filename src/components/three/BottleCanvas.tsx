@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useRef } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Float, Lightformer, OrbitControls, Sparkles } from "@react-three/drei";
 import type { Group } from "three";
-import { Bottle, type BottleProps } from "./Bottle";
+import { Bottle, type BottleProps, type LabelBrand } from "./Bottle";
+import { useBrand } from "@/site/BrandProvider";
 
 type Props = BottleProps & {
   /** hero: lơ lửng + tự xoay nhẹ; viewer: xoay 360° theo chuột */
@@ -39,8 +40,15 @@ function PointerSway({ children }: { children: React.ReactNode }) {
   return <group ref={ref}>{children}</group>;
 }
 
-export default function BottleCanvas({ mode = "viewer", autoRotate = true, className, ...bottle }: Props) {
+export default function BottleCanvas({ mode = "viewer", autoRotate = true, className, ...props }: Props) {
   const isHero = mode === "hero";
+  // Context không đi xuyên vào <Canvas> (renderer riêng), nên đọc ở đây rồi truyền xuống bằng props
+  const b = useBrand();
+  const brand: LabelBrand = useMemo(
+    () => ({ wordmark: b.wordmark, productLine: b.productLine, display: b.fonts.display, sans: b.fonts.sans }),
+    [b.wordmark, b.productLine, b.fonts.display, b.fonts.sans],
+  );
+  const bottle = { ...props, brand };
   return (
     <Canvas
       className={className}

@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { SHOP } from "./config";
 
 /**
  * Tích hợp VNPay (phiên bản API 2.1.0).
@@ -38,6 +39,7 @@ function vnTimestamp(date = new Date()) {
 }
 
 export function createPaymentUrl(opts: { orderCode: string; amount: number; locale: "vi" | "en"; ipAddr: string; returnUrl: string }) {
+  const now = new Date();
   const params: Record<string, string> = {
     vnp_Version: "2.1.0",
     vnp_Command: "pay",
@@ -50,7 +52,9 @@ export function createPaymentUrl(opts: { orderCode: string; amount: number; loca
     vnp_Locale: opts.locale === "vi" ? "vn" : "en",
     vnp_ReturnUrl: opts.returnUrl,
     vnp_IpAddr: opts.ipAddr,
-    vnp_CreateDate: vnTimestamp(),
+    vnp_CreateDate: vnTimestamp(now),
+    // Link hết hạn trước khi job huỷ đơn chạy, tránh khách trả tiền cho đơn đã huỷ
+    vnp_ExpireDate: vnTimestamp(new Date(now.getTime() + SHOP.vnpayLinkMinutes * 60_000)),
   };
   const query = buildQuery(params);
   const base = process.env.VNPAY_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";

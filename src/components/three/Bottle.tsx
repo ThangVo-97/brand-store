@@ -3,7 +3,6 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { Decal, RoundedBox } from "@react-three/drei";
-import { brand } from "@/brand/brand";
 
 export type BottleShape = "RECT" | "CYLINDER" | "FACETED" | "ROUND";
 
@@ -18,11 +17,12 @@ export type BottleProps = {
   engraving?: string | null;
 };
 
-const DISPLAY = brand.fonts.display;
-const SANS = brand.fonts.sans;
+/** Chữ và font của thương hiệu in trên nhãn */
+export type LabelBrand = { wordmark: string; productLine: string; display: string; sans: string };
 
 /* ── Nhãn chai vẽ bằng canvas, cập nhật khi đổi dung tích hoặc chữ khắc ── */
-function useLabelTexture(name: string, sizeLabel: string, engraving: string) {
+function useLabelTexture(name: string, sizeLabel: string, engraving: string, brand: LabelBrand) {
+  const { display: DISPLAY, sans: SANS } = brand;
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 640;
@@ -102,7 +102,7 @@ function useLabelTexture(name: string, sizeLabel: string, engraving: string) {
     return () => {
       cancelled = true;
     };
-  }, [texture, name, sizeLabel, engraving]);
+  }, [texture, name, sizeLabel, engraving, brand, DISPLAY, SANS]);
 
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
@@ -149,8 +149,8 @@ const Lacquer = () => (
 const Ceramic = () => <meshPhysicalMaterial color="#F4EFE4" roughness={0.35} clearcoat={0.6} />;
 
 /* ── Chai ── */
-export function Bottle({ shape, tint, name, sizeLabel = "", engraving }: BottleProps) {
-  const label = useLabelTexture(name, sizeLabel, engraving?.trim() ?? "");
+export function Bottle({ shape, tint, name, sizeLabel = "", engraving, brand }: BottleProps & { brand: LabelBrand }) {
+  const label = useLabelTexture(name, sizeLabel, engraving?.trim() ?? "", brand);
 
   const facetedBody = useMemo(() => new THREE.CylinderGeometry(0.62, 0.62, 1.55, 8).rotateY(Math.PI / 8), []);
   const facetedLiquid = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1.1, 8).rotateY(Math.PI / 8), []);

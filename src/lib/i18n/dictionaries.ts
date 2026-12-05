@@ -1,55 +1,35 @@
 import type { Locale } from "./config";
-import { content } from "@/brand/content";
 
 const vi = {
-  meta: content.vi.meta,
   nav: {
     collection: "Bộ sưu tập",
-    finder: "Tìm mùi hương",
-    story: "Câu chuyện",
-    boutique: "Boutique",
     cart: "Giỏ hàng",
     language: "Ngôn ngữ",
     home: "Trang chủ",
   },
   hero: {
-    ...content.vi.hero,
-    ctaExplore: "Khám phá bộ sưu tập",
-    ctaFind: "Tìm mùi hương của bạn",
     dragHint: "Kéo để xoay chai",
   },
-  marquee: content.vi.marquee,
   collection: {
-    ...content.vi.collection,
     from: "Từ",
     viewDetails: "Xem chi tiết",
   },
   finder: {
-    ...content.vi.finder,
     result: "Gợi ý dành cho bạn",
     emptyTitle: "Chọn một tâm trạng để nhận gợi ý.",
-    emptyText: "Mỗi tâm trạng dẫn tới một mùi hương trong bộ sưu tập Signature.",
-    moods: content.vi.moods,
+    emptyText: "Mỗi tâm trạng dẫn tới một sản phẩm phù hợp trong bộ sưu tập.",
   },
-  story: content.vi.story,
-  services: content.vi.services,
   newsletter: {
-    text: content.vi.newsletterText,
     email: "Email của bạn",
     submit: "Đăng ký",
     success: "Cảm ơn bạn! Chúng tôi sẽ gửi tin sớm.",
     error: "Email chưa hợp lệ, vui lòng thử lại.",
   },
   footer: {
-    shop: "Cửa hàng",
-    help: "Hỗ trợ",
-    gifts: "Quà tặng",
-    shipping: "Giao hàng & đổi trả",
+    explore: "Khám phá",
     contact: "Liên hệ",
-    copyright: content.vi.copyright,
   },
   product: {
-    collectionName: content.vi.collectionName,
     size: "Dung tích",
     sizeNotes: { 10: "Bản du lịch", 50: "Phổ biến nhất", 100: "Bản lớn" } as Record<number, string>,
     outOfStock: "Hết hàng",
@@ -142,54 +122,35 @@ const vi = {
 export type Dictionary = typeof vi;
 
 const en: Dictionary = {
-  meta: content.en.meta,
   nav: {
     collection: "Collection",
-    finder: "Scent Finder",
-    story: "Our Story",
-    boutique: "Boutique",
     cart: "Cart",
     language: "Language",
     home: "Home",
   },
   hero: {
-    ...content.en.hero,
-    ctaExplore: "Explore the collection",
-    ctaFind: "Find your scent",
     dragHint: "Drag to rotate",
   },
-  marquee: content.en.marquee,
   collection: {
-    ...content.en.collection,
     from: "From",
     viewDetails: "View details",
   },
   finder: {
-    ...content.en.finder,
     result: "Recommended for you",
     emptyTitle: "Pick a mood to get your recommendation.",
-    emptyText: "Each mood leads to one scent in the Signature Collection.",
-    moods: content.en.moods,
+    emptyText: "Each mood leads to a matching product in the collection.",
   },
-  story: content.en.story,
-  services: content.en.services,
   newsletter: {
-    text: content.en.newsletterText,
     email: "Your email",
     submit: "Subscribe",
     success: "Thank you! We will be in touch soon.",
     error: "Please enter a valid email.",
   },
   footer: {
-    shop: "Shop",
-    help: "Help",
-    gifts: "Gifts",
-    shipping: "Shipping & returns",
+    explore: "Explore",
     contact: "Contact",
-    copyright: content.en.copyright,
   },
   product: {
-    collectionName: content.en.collectionName,
     size: "Size",
     sizeNotes: { 10: "Travel", 50: "Most loved", 100: "Large" },
     outOfStock: "Out of stock",

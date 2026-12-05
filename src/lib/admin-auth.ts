@@ -1,10 +1,10 @@
-import { brand } from "@/brand/brand";
+import { SITE_KEY } from "@/site/site-key";
 
 /**
  * Phiên đăng nhập admin: cookie "<slug>_admin" = "<hết hạn>.<chữ ký HMAC>".
  * Dùng Web Crypto nên chạy được cả trong middleware (Edge) lẫn server.
  */
-export const ADMIN_COOKIE = `${brand.slug}_admin`;
+export const ADMIN_COOKIE = `${SITE_KEY}_admin`;
 const SESSION_HOURS = 12;
 
 async function hmac(data: string) {

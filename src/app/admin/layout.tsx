@@ -1,8 +1,15 @@
 import "../globals.css";
-import { brand } from "@/brand/brand";
+import { getBrand } from "@/site/site";
 
-export const metadata = { title: `Admin · ${brand.name}`, robots: { index: false, follow: false } };
+// Trang admin luôn đọc dữ liệu mới, không render sẵn lúc build
+export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const brand = await getBrand();
+  return { title: `Admin · ${brand.name}`, robots: { index: false, follow: false } };
+}
+
+/** Admin giữ màu mặc định trong theme.css, để chỉnh màu thương hiệu sai cũng không làm admin khó đọc */
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">

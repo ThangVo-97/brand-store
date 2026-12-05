@@ -1,41 +1,38 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "../globals.css";
-import { isLocale, locales, type Locale } from "@/lib/i18n/config";
+import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { brand } from "@/brand/brand";
+import { getBrand, getNav } from "@/site/site";
+import { fontsHref, themeCss } from "@/site/brand-schema";
+import { BrandProvider } from "@/site/BrandProvider";
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
+// Thương hiệu đọc từ database mỗi lần tải: sửa trong admin là thấy ngay, không cần build lại
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const t = getDictionary(locale);
+  const brand = await getBrand();
+  const text = brand[locale];
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   return {
     metadataBase: new URL(site),
-    title: { default: t.meta.title, template: `%s · ${brand.name}` },
-    description: t.meta.description,
+    title: { default: text.metaTitle, template: `%s · ${brand.name}` },
+    description: text.metaDescription,
     alternates: { languages: { vi: "/vi", en: "/en" } },
-    openGraph: { title: t.meta.title, description: t.meta.description, locale: locale === "vi" ? "vi_VN" : "en_US", type: "website" },
+    openGraph: { title: text.metaTitle, description: text.metaDescription, siteName: brand.name, locale: locale === "vi" ? "vi_VN" : "en_US", type: "website" },
   };
 }
 
-export default async function LocaleLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: Promise<{ locale: string }>;
-}) {
+export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = getDictionary(locale as Locale);
+  const t = getDictionary(locale);
+  const [brand, nav] = await Promise.all([getBrand(), getNav(locale)]);
 
   return (
     <html lang={locale}>
@@ -43,16 +40,24 @@ export default async function LocaleLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          rel="stylesheet"
-          href={brand.fonts.href}
-        />
+        <link rel="stylesheet" href={fontsHref(brand.fonts)} />
+        <style dangerouslySetInnerHTML={{ __html: themeCss(brand) }} />
       </head>
       <body className="min-h-screen bg-ink text-ivory">
-        <SmoothScroll />
-        <SiteHeader locale={locale} t={t.nav} />
-        <main>{children}</main>
-        <SiteFooter locale={locale} t={t} />
+        <BrandProvider
+          value={{
+            name: brand.name,
+            wordmark: brand.wordmark,
+            productLine: brand.productLine,
+            collectionName: brand[locale].collectionName,
+            fonts: brand.fonts,
+          }}
+        >
+          <SmoothScroll />
+          <SiteHeader locale={locale} t={t.nav} wordmark={brand.wordmark} nav={nav} />
+          <main>{children}</main>
+          <SiteFooter locale={locale} t={t} brand={brand} nav={nav} />
+        </BrandProvider>
       </body>
     </html>
   );

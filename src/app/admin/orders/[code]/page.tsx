@@ -8,9 +8,21 @@ import { updateOrder } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminOrderPage({ params }: { params: Promise<{ code: string }> }) {
+const ERROR_TEXT: Record<string, (detail?: string) => string> = {
+  conflict: () => "Đơn vừa được cập nhật ở nơi khác (tab khác, VNPay hoặc job huỷ đơn). Đã tải lại trạng thái mới, hãy kiểm tra rồi lưu lại.",
+  out_of_stock: (d) => `Không thể mở lại đơn: ${d ?? "sản phẩm"} không còn đủ tồn kho.`,
+};
+
+export default async function AdminOrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ error?: string; detail?: string }>;
+}) {
   await requireAdmin();
   const { code } = await params;
+  const { error, detail } = await searchParams;
   const order = await prisma.order.findUnique({ where: { code }, include: { items: true } });
   if (!order) notFound();
 
@@ -22,6 +34,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ cod
     <AdminShell active="orders">
       <Link href="/admin" className="text-sm text-smoke hover:text-accent-light">← Danh sách đơn</Link>
       <h1 className="mb-8 mt-3 font-display text-4xl">Đơn {order.code}</h1>
+      {error && ERROR_TEXT[error] && (
+        <p role="alert" className="mb-6 border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-200">{ERROR_TEXT[error](detail)}</p>
+      )}
+      {order.status === "CANCELLED" && order.paymentStatus === "PAID" && (
+        <p role="alert" className="mb-6 border border-accent-light/40 bg-accent/10 px-4 py-3 text-sm text-accent-light">Đơn đã huỷ nhưng khách đã thanh toán – cần hoàn tiền hoặc mở lại đơn.</p>
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
         <div className="flex flex-col gap-8">
@@ -62,6 +80,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ cod
         <form action={updateOrder} className="flex h-fit flex-col gap-4 border border-ivory/10 bg-ink-2 p-6">
           <h2 className="text-xs uppercase tracking-[0.2em] text-smoke">Cập nhật đơn</h2>
           <input type="hidden" name="code" value={order.code} />
+          <input type="hidden" name="currentStatus" value={order.status} />
           <label htmlFor="status" className="text-xs text-smoke">Trạng thái</label>
           <select id="status" name="status" defaultValue={order.status} className="field bg-ink">
             {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -71,7 +90,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ cod
           <select id="paymentStatus" name="paymentStatus" defaultValue={order.paymentStatus} className="field bg-ink">
             {Object.entries(PAYMENT_STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
-          <p className="text-xs text-ash">Chuyển sang “Đã huỷ” sẽ hoàn lại tồn kho.</p>
+          <p className="text-xs text-ash">Chuyển sang “Đã huỷ” sẽ hoàn lại tồn kho; mở lại đơn đã huỷ sẽ trừ tồn kho lại.</p>
           <button className="btn-primary">Lưu thay đổi</button>
         </form>
       </div>

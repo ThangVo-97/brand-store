@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { SHOP } from "./config";
-import { brand } from "@/brand/brand";
+import { SITE_KEY } from "@/site/site-key";
 
 export type CartLine = {
   /** variantId + engraving + gift → một dòng riêng */
@@ -58,7 +58,7 @@ export const useCart = create<CartState>()(
       remove: (key) => set((state) => ({ lines: state.lines.filter((l) => l.key !== key) })),
       clear: () => set({ lines: [] }),
     }),
-    { name: `${brand.slug}-cart`, version: 1 },
+    { name: `${SITE_KEY}-cart`, version: 1 },
   ),
 );
 

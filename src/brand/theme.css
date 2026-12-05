@@ -1,8 +1,10 @@
 /*
  * ─────────────────────────────────────────────────────────────
- *  MÀU SẮC & FONT CỦA THƯƠNG HIỆU
- *  Đổi các giá trị dưới đây là toàn bộ giao diện đổi theo.
- *  Tên font phải khớp với brand.ts (fonts.display / fonts.sans).
+ *  MÀU SẮC & FONT MẶC ĐỊNH
+ *  Khai báo các biến để Tailwind sinh class (bg-ink, text-accent…).
+ *  Màu và font thật của thương hiệu chỉnh trong admin → Giao diện,
+ *  được ghi đè lên các biến này lúc chạy (src/site/brand-schema.ts → themeCss).
+ *  Trang admin dùng luôn các giá trị ở đây.
  * ─────────────────────────────────────────────────────────────
  */
 @theme {

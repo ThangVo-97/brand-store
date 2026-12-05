@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { brand } from "@/brand/brand";
 
 type Shape = "RECT" | "CYLINDER" | "FACETED" | "ROUND";
 
@@ -89,7 +88,7 @@ export function BottleIllustration({
           <rect x="49" y="122" width="102" height="3" fill="#fff" opacity="0.45" />
           <rect x="63" y="158" width="74" height="70" fill="#F2EBDD" />
           <rect x="67" y="162" width="66" height="62" fill="none" stroke="#8A5A24" strokeWidth="0.6" />
-          <text x="100" y="198" textAnchor="middle" fontSize="11" letterSpacing="1.2" fill="#1A1612" fontFamily={`${brand.fonts.display}, serif`}>{title}</text>
+          <text x="100" y="198" textAnchor="middle" fontSize="11" letterSpacing="1.2" fill="#1A1612" style={{ fontFamily: "var(--font-display), serif" }}>{title}</text>
           <rect x="45" y="104" width="7" height="150" rx="3.5" fill="#fff" opacity="0.32" />
         </>
       )}
@@ -102,7 +101,7 @@ export function BottleIllustration({
           <rect x="63" y="106" width="74" height="168" rx="11" fill={url("liq")} />
           <ellipse cx="100" cy="106" rx="36" ry="3.5" fill="#fff" opacity="0.45" />
           <rect x="85" y="140" width="30" height="110" fill="#F2EBDD" />
-          <text transform="rotate(-90 100 195)" x="100" y="198" textAnchor="middle" fontSize="10" letterSpacing="2" fill="#1A1612" fontFamily={`${brand.fonts.display}, serif`}>{title}</text>
+          <text transform="rotate(-90 100 195)" x="100" y="198" textAnchor="middle" fontSize="10" letterSpacing="2" fill="#1A1612" style={{ fontFamily: "var(--font-display), serif" }}>{title}</text>
           <rect x="64" y="92" width="6" height="178" rx="3" fill="#fff" opacity="0.35" />
         </>
       )}
@@ -117,7 +116,7 @@ export function BottleIllustration({
           <line x1="72" y1="118" x2="128" y2="118" stroke="#fff" strokeOpacity="0.5" strokeWidth="2" />
           <polygon points="34,130 42,130 42,244 34,244" fill="#fff" opacity="0.28" />
           <rect x="66" y="172" width="68" height="46" fill="#F2EBDD" />
-          <text x="100" y="199" textAnchor="middle" fontSize="10" letterSpacing="1.4" fill="#1A1612" fontFamily={`${brand.fonts.display}, serif`}>{title}</text>
+          <text x="100" y="199" textAnchor="middle" fontSize="10" letterSpacing="1.4" fill="#1A1612" style={{ fontFamily: "var(--font-display), serif" }}>{title}</text>
         </>
       )}
 
@@ -130,7 +129,7 @@ export function BottleIllustration({
           <rect x="34" y="98" width="132" height="184" rx="64" fill={url("glass")} stroke="#fff" strokeOpacity="0.4" />
           <rect x="43" y="140" width="114" height="140" fill={url("liq")} clipPath={url("round")} />
           <ellipse cx="100" cy="200" rx="38" ry="25" fill="#FBF7EE" stroke={url("gold")} strokeWidth="1.2" />
-          <text x="100" y="204" textAnchor="middle" fontSize="9" letterSpacing="1.5" fill="#1A1612" fontFamily={`${brand.fonts.display}, serif`}>{title}</text>
+          <text x="100" y="204" textAnchor="middle" fontSize="9" letterSpacing="1.5" fill="#1A1612" style={{ fontFamily: "var(--font-display), serif" }}>{title}</text>
           <path d="M48 150 C44 180, 46 230, 62 262" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="5" strokeLinecap="round" />
         </>
       )}

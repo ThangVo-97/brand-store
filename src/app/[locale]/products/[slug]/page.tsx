@@ -10,7 +10,7 @@ import { ProductPurchase } from "@/components/ProductPurchase";
 import { ProductCard } from "@/components/ProductCard";
 import { Accordion } from "@/components/Accordion";
 import { Reveal } from "@/components/Reveal";
-import { brand } from "@/brand/brand";
+import { getBrand } from "@/site/site";
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +35,10 @@ export default async function ProductPage({ params }: Params) {
   const t = getDictionary(locale);
   const product = await getProduct(slug, locale);
   if (!product) notFound();
-  const related = (await getProducts(locale)).filter((p) => p.slug !== slug).slice(0, 3);
+  const [all, brand] = await Promise.all([getProducts(locale), getBrand()]);
+  const related = all.filter((p) => p.slug !== slug).slice(0, 3);
 
+  const hasPyramid = Object.values(product.pyramid).some(Boolean);
   const details = t.product.details.map((d) => ({ ...d, body: fill(d.body, { free: formatVnd(SHOP.freeShippingFrom, locale) }) }));
 
   const jsonLd = {
@@ -56,7 +58,7 @@ export default async function ProductPage({ params }: Params) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <nav aria-label="Breadcrumb" className="container-x flex flex-wrap gap-2.5 pt-6 text-xs tracking-wide text-ash">
         <Link href={`/${locale}`} className="text-smoke hover:text-accent-light">{t.nav.home}</Link>
@@ -70,7 +72,8 @@ export default async function ProductPage({ params }: Params) {
         <ProductPurchase product={product} locale={locale} t={t.product} hero={t.hero} />
       </section>
 
-      {/* Pyramid */}
+      {/* Pyramid – ẩn khi cả ba tầng để trống */}
+      {hasPyramid && (
       <section className="border-t border-ivory/10 bg-ink-2">
         <div className="container-x flex flex-wrap items-center gap-[72px] py-28">
           <Reveal className="flex min-w-0 flex-[1_1_420px] flex-col gap-5">
@@ -96,6 +99,7 @@ export default async function ProductPage({ params }: Params) {
           </Reveal>
         </div>
       </section>
+      )}
 
       {/* Details */}
       <section className="border-t border-ivory/10">
