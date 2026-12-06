@@ -70,10 +70,98 @@ html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
 
+/* ===== Hiệu ứng hero =====
+   Danh sách hiệu ứng: src/site/sections/hero-animations.ts. Khối hero gắn data-ha="<hiệu ứng>".
+   Cấu trúc: .ha-copy (cột chữ) > .ha-item (--d = thứ tự) / .ha-title > .ha-wm > .ha-word (--i = thứ tự từ)
+             .ha-media (lớp ngoài: hiện dần) > .ha-frame (nghiêng / màn che / quầng sáng) > .ha-img (phóng / lơ lửng)
+   Mỗi lớp chỉ giữ một loại transform để các hiệu ứng không đè nhau.
+   [data-ha-preview] = ô xem trước trong admin: giả lập chuột / cuộn bằng animation. */
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --mx { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --my { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+@keyframes ha-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes ha-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ha-word { from { opacity: 0; transform: translateY(0.45em); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes ha-mask { from { transform: translateY(110%); } to { transform: none; } }
+@keyframes ha-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ha-settle { from { transform: scale(1.15); } to { transform: scale(1); } }
+@keyframes ha-zoom { from { transform: scale(1.2); } to { transform: scale(1); } }
+@keyframes ha-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes ha-breathe { 0%, 100% { transform: scale(1.04); } 50% { transform: scale(1.1); } }
+@keyframes ha-glow { 0%, 100% { opacity: 0.55; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes ha-preview-scroll { 0%, 15% { --p: 0; } 85%, 100% { --p: 1; } }
+@keyframes ha-preview-pointer {
+  0%, 100% { --mx: 0; --my: 0; }
+  25% { --mx: 1; --my: -0.6; }
+  50% { --mx: -0.2; --my: 0.8; }
+  75% { --mx: -1; --my: -0.4; }
+}
+
+[data-ha] { --ha-ease: cubic-bezier(0.2, 0.7, 0.2, 1); }
+.ha-wm { display: inline-block; }
+.ha-word { display: inline-block; }
+
+/* Chữ hiện dần (dùng chung cho mọi hiệu ứng trừ "none"; words/reveal tự lo phần tiêu đề) */
+[data-ha]:not([data-ha="none"]) .ha-item,
+[data-ha]:not([data-ha="none"]) .ha-media {
+  animation: ha-rise 1.1s var(--ha-ease) both;
+  animation-delay: calc(var(--d, 0) * 180ms + 100ms);
+}
+[data-ha] .ha-media.ha-bg { animation-name: ha-fade; animation-delay: 0ms; }
+
+/* words: tiêu đề hiện từng từ */
+[data-ha="words"] .ha-item.ha-title { animation: none; }
+[data-ha="words"] .ha-word { animation: ha-word 0.9s var(--ha-ease) both; animation-delay: calc(var(--i, 0) * 85ms + 200ms); }
+
+/* reveal: từng từ trồi lên sau đường che, ảnh mở từ trái sang */
+[data-ha="reveal"] .ha-item.ha-title { animation: none; }
+[data-ha="reveal"] .ha-wm { overflow: hidden; vertical-align: top; padding: 0.3em 0.06em 0.16em; margin: -0.3em -0.06em -0.16em; }
+[data-ha="reveal"] .ha-word { animation: ha-mask 1s var(--ha-ease) both; animation-delay: calc(var(--i, 0) * 60ms + 150ms); }
+[data-ha][data-ha="reveal"] .ha-media { animation: none; }
+[data-ha="reveal"] .ha-frame { animation: ha-wipe 1.4s cubic-bezier(0.7, 0, 0.2, 1) 0.35s both; overflow: hidden; }
+[data-ha="reveal"] .ha-img { animation: ha-settle 1.8s var(--ha-ease) 0.35s both; }
+
+/* zoom: ảnh thu dần về khung */
+[data-ha="zoom"] .ha-frame { overflow: hidden; }
+[data-ha="zoom"] .ha-img { animation: ha-zoom 9s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
+
+/* float: ảnh bồng bềnh + quầng sáng màu nhấn phía sau */
+[data-ha="float"] .ha-img { animation: ha-float 6s ease-in-out 1.2s infinite; }
+[data-ha="float"] .ha-frame::before {
+  content: ""; position: absolute; inset: 8%; z-index: -1; border-radius: 9999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 32%, transparent) 0%, transparent 70%);
+  animation: ha-glow 6s ease-in-out infinite;
+}
+[data-ha="float"] .ha-bg .ha-frame::before { content: none; }
+[data-ha="float"] .ha-bg .ha-img { animation: ha-breathe 14s ease-in-out infinite; }
+
+/* tilt: nghiêng 3D theo con trỏ (ảnh nền thì trượt nhẹ ngược chiều) */
+[data-ha="tilt"] .ha-frame {
+  transform: perspective(1100px) rotateX(calc(var(--my) * -7deg)) rotateY(calc(var(--mx) * 9deg));
+  transition: transform 0.5s ease-out;
+}
+[data-ha="tilt"] .ha-bg .ha-frame {
+  transform: scale(1.08) translate(calc(var(--mx) * -1.5%), calc(var(--my) * -1.5%));
+}
+
+/* parallax: ảnh trôi chậm, chữ trôi ngược và mờ dần khi cuộn */
+[data-ha="parallax"] .ha-frame { transform: translateY(calc(var(--p) * 22%)); }
+[data-ha="parallax"] .ha-bg .ha-frame { transform: translateY(calc(var(--p) * 30%)) scale(1.05); }
+[data-ha="parallax"] .ha-copy { transform: translateY(calc(var(--p) * -60px)); opacity: calc(1 - var(--p) * 1.3); }
+
+/* Ô xem trước trong admin */
+[data-ha-preview][data-ha="tilt"] { animation: ha-preview-pointer 4s ease-in-out infinite; }
+[data-ha-preview][data-ha="tilt"] .ha-frame { transition: none; }
+[data-ha-preview][data-ha="parallax"] { animation: ha-preview-scroll 3.2s ease-in-out infinite alternate; }
+[data-ha-preview][data-ha="parallax"] .ha-copy { transform: translateY(calc(var(--p) * -14px)); }
+[data-ha-preview][data-ha="zoom"] .ha-img { animation-duration: 4s; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }

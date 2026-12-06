@@ -7,9 +7,9 @@ import { BrandForm } from "./BrandForm";
 import { ImportForm } from "./SiteTransfer";
 import { AppearanceTabs, ConfirmButton } from "./ui";
 
-export default async function AppearancePage({ searchParams }: { searchParams: Promise<{ switched?: string; v?: string; products?: string }> }) {
+export default async function AppearancePage({ searchParams }: { searchParams: Promise<{ switched?: string; v?: string; products?: string; summary?: string }> }) {
   await requireAdmin();
-  const [brand, { switched, v, products }] = await Promise.all([getBrand(), searchParams]);
+  const [brand, { switched, v, products, summary }] = await Promise.all([getBrand(), searchParams]);
 
   return (
     <AdminShell active="appearance">
@@ -17,7 +17,7 @@ export default async function AppearancePage({ searchParams }: { searchParams: P
       <AppearanceTabs active="brand" />
       {switched && (
         <p role="status" className="mb-6 border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-          Đã chuyển sang thương hiệu “{switched}”. Website đã cập nhật.{products && ` Sản phẩm: ${products}.`}
+          Đã chuyển sang thương hiệu “{switched}”. Website đã cập nhật.{summary && ` (${summary})`}{products && ` Sản phẩm: ${products}.`}
         </p>
       )}
 
@@ -28,7 +28,7 @@ export default async function AppearancePage({ searchParams }: { searchParams: P
         <div>
           <h2 className="font-display text-2xl">Đổi thương hiệu</h2>
           <p className="mt-1 text-sm text-smoke">
-            Một file gồm toàn bộ thương hiệu (tên, màu, font, liên hệ, SEO), tất cả khối landing page và danh sách sản phẩm. Đơn hàng không nằm trong file.
+            Một file gồm thương hiệu chung, tất cả landing page (kèm thương hiệu riêng của từng trang), template, ảnh đang dùng và danh sách sản phẩm. Đơn hàng không nằm trong file. Nhập file sẽ thay toàn bộ trang và template hiện có.
           </p>
         </div>
         <div className="grid gap-8 md:grid-cols-3">
@@ -47,7 +47,7 @@ export default async function AppearancePage({ searchParams }: { searchParams: P
               <form key={key} action={applyPresetAction}>
                 <input type="hidden" name="preset" value={key} />
                 <ConfirmButton
-                  message={`Thay toàn bộ thương hiệu và landing page bằng bộ mẫu “${p.label}”?`}
+                  message={`Thay toàn bộ thương hiệu, landing page và template bằng bộ mẫu “${p.label}”? Nên tải file JSON bản hiện tại về trước.`}
                   className="btn-ghost min-h-10 px-4 text-xs"
                 >
                   Áp dụng: {p.label}

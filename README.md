@@ -9,7 +9,8 @@ Thương hiệu demo đi kèm là **Maison** – nước hoa niche. Thương hi�
 | Việc cần đổi | Ở đâu |
 | --- | --- |
 | Tên, chữ logo, tiền tố mã đơn, dòng sản phẩm, màu, font, liên hệ, SEO | Admin → Giao diện → Thương hiệu |
-| Các khối trên trang chủ: thêm, bớt, sắp xếp, nội dung vi/en, menu | Admin → Giao diện → Landing page |
+| Landing page: trang chủ, trang chiến dịch, bản nháp; khối của từng trang, nội dung vi/en, menu | Admin → Giao diện → Landing pages |
+| Template: bố cục dùng chung, mỗi trang chỉ thay hình & chữ; thương hiệu riêng từng trang | Admin → Giao diện → Templates |
 | Sản phẩm: thêm, sửa, xoá, sắp xếp, giá, tồn kho | Admin → Sản phẩm (dữ liệu mẫu ban đầu: `prisma/seed.ts`) |
 | Phí giao hàng, phí gói quà, độ dài chữ khắc | `src/lib/config.ts` |
 | Chữ giao diện chung (nút, form, giỏ hàng) | `src/lib/i18n/dictionaries.ts` |
@@ -23,10 +24,26 @@ Các bước:
 
 ## Thư viện khối & đổi thương hiệu
 
-**Thư viện khối.** Trang chủ ghép từ các khối: Hero 3D, Dải chữ chạy, Bộ sưu tập, Gợi ý theo tâm trạng, Câu chuyện & các bước, Dịch vụ, Đoạn văn, Banner kêu gọi, Câu hỏi thường gặp. Mỗi khối có nội dung vi/en riêng, cài đặt nền/căn chữ, anchor (`#collection`) và nhãn menu. Khối có nhãn menu tự hiện trên header và chân trang.
+**Landing pages.** Website có nhiều landing page, mỗi trang ghép từ các khối trong thư viện:
+- Một trang được chọn làm **trang chủ** (`/vi`, `/en`). Menu header/footer lấy từ các khối có nhãn menu của trang chủ.
+- Trang khác chạy ở `/vi/p/<slug>` khi **đang chạy**, hoặc để **nháp** – chỉ admin đang đăng nhập xem trước được (có dải "Bản nháp" ở đầu trang).
+- Tạo trang trống hoặc nhân bản từ trang có sẵn; đổi trang chủ bằng một nút (trang nháp tự được xuất bản). Mỗi trang có SEO riêng.
+- Cách dùng gợi ý: nhân bản trang chủ → sửa thành bố cục mới (Tết, Sale…) ở dạng nháp → xem trước → "Đặt làm trang chủ". Trang chủ cũ vẫn giữ lại để quay về.
+
+**Templates – một bố cục, nhiều trang.** Ví dụ trang cho hãng laptop và trang cho hãng điện thoại cùng bố cục:
+1. Giao diện → Templates → tạo template (có sẵn mẫu "Ra mắt sản phẩm công nghệ"). Template giữ **bố cục**: các khối, thứ tự, nền, số cột, anchor/menu, và **nội dung mẫu**.
+2. Landing pages → Tạo trang mới → chọn template. Trang chỉ có màn **Hình & chữ**: mọi khối trên một form, vi/en, tải ảnh lên ngay trong form.
+3. Mở "Thương hiệu của trang" để đặt tên hãng, logo, màu, font, liên hệ và nút trên header. Trang có thương hiệu riêng dùng header/footer kiểu landing (không có giỏ hàng); menu lấy từ các khối có nhãn menu của trang.
+4. Sửa bố cục template → mọi trang dùng nó đổi theo. Khối trang chưa điền dùng nội dung mẫu của template. Muốn một trang khác bố cục: "Tách khỏi template" (trang thành trang tự do, giữ nguyên hình & chữ).
+
+**Ảnh.** Tải lên trong admin (PNG, JPG, WEBP, GIF, AVIF; tối đa 5 MB; không nhận SVG), lưu trong PostgreSQL và phục vụ tại `/media/<id>` (cache 1 năm). Phù hợp vài trăm ảnh; nhiều hơn nên chuyển sang S3/R2. Bản tiếng Anh để trống ảnh → dùng ảnh bản tiếng Việt.
+
+**Thư viện khối.** Cho trang bán nước hoa: Hero 3D, Dải chữ chạy, Bộ sưu tập, Gợi ý theo tâm trạng, Câu chuyện & các bước, Dịch vụ. Dùng chung: Đoạn văn, Banner kêu gọi, Câu hỏi thường gặp. Cho trang giới thiệu sản phẩm (dẫn link ra ngoài): Hero có ảnh, Ảnh + chữ, Tính năng, Số liệu nổi bật, Thông số kỹ thuật, Sản phẩm / phiên bản, Thư viện ảnh. Mỗi khối có nội dung vi/en riêng, cài đặt nền/căn chữ và anchor (`#collection`).
+
+**Thư viện hiệu ứng hero.** Chỉ khối hero có hiệu ứng tuỳ chọn (các khối khác giữ hiệu ứng hiện dần khi cuộn tới). Trong phần *Cài đặt* của khối hero, chọn bằng thẻ có xem trước chuyển động: Hiện dần (mặc định), Chữ hiện từng từ, Màn che mở ra, Ảnh phóng chậm, Ảnh lơ lửng, Nghiêng theo chuột, Chiều sâu khi cuộn, Không hiệu ứng. Hero 3D chỉ có các hiệu ứng chữ. Hiệu ứng là cài đặt bố cục nên đặt ở template thì mọi trang dùng template đổi theo. Người dùng bật "giảm chuyển động" sẽ thấy nội dung hiện ngay. Danh sách nằm ở `src/site/sections/hero-animations.ts`, CSS ở mục "Hiệu ứng hero" trong `globals.css`, phần cần JS ở `src/components/hero/HeroMotion.tsx`.
 
 **Đổi thương hiệu.** Trong Giao diện → Thương hiệu → "Đổi thương hiệu":
-- *Tải file JSON*: xuất toàn bộ thương hiệu, landing page và sản phẩm hiện tại.
+- *Tải file JSON*: xuất thương hiệu chung, tất cả landing page (kèm thương hiệu riêng), template, ảnh đang dùng (nhúng base64) và sản phẩm. File v1/v2 cũ vẫn nhập được.
 - *Nhập file*: thay toàn bộ bằng file của brand khác (file được kiểm tra kỹ trước khi áp dụng). Tuỳ chọn "Nhập cả sản phẩm": khớp theo slug, tồn kho hiện có được giữ nguyên, sản phẩm không có trong file bị ẩn chứ không xoá.
 - *Bộ mẫu có sẵn*: quay về Maison. Thêm bộ mẫu mới trong `src/site/presets/`.
 
@@ -114,12 +131,14 @@ Phí giao hàng, mức miễn phí ship, phí gói quà, độ dài chữ khắc
 
 ```
 prisma/
-  schema.prisma          Bảng: Product, Variant, Order, OrderItem, Subscriber, SiteSettings, LandingSection
+  schema.prisma          Bảng: Product, Variant, Order, OrderItem, Subscriber, SiteSettings, LandingPage, LandingSection, LandingTemplate, TemplateSlot, MediaAsset
   seed.ts                4 sản phẩm mẫu × 3 dung tích + thương hiệu mẫu (lần đầu)
 src/
   app/
     [locale]/            Trang khách (vi/en): trang chủ, sản phẩm, giỏ hàng, thanh toán
-    admin/               Trang quản trị + server actions (appearance/: thương hiệu, landing page)
+    landing/[locale]/[slug]/  Landing page phụ, URL thật /vi/p/<slug> (middleware rewrite), layout riêng theo thương hiệu của trang
+    media/[id]/          Phục vụ ảnh tải lên
+    admin/               Trang quản trị + server actions (appearance/: thương hiệu, landing pages)
     api/                 orders, newsletter, payments/vnpay/{return,ipn}, cron/expire-orders
   components/
     three/               Chai 3D (Bottle.tsx) và cảnh (BottleCanvas.tsx)

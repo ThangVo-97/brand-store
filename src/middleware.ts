@@ -13,6 +13,14 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // Landing page phụ: /vi/p/<slug> chạy bằng layout riêng (thương hiệu riêng của trang)
+  const landing = pathname.match(/^\/(vi|en)\/p\/([^/]+)\/?$/);
+  if (landing) return NextResponse.rewrite(new URL(`/landing/${landing[1]}/${landing[2]}${req.nextUrl.search}`, req.url));
+  // Đường dẫn nội bộ không truy cập trực tiếp
+  const internal = pathname.match(/^\/landing\/(vi|en)\/([^/]+)\/?$/);
+  if (internal) return NextResponse.redirect(new URL(`/${internal[1]}/p/${internal[2]}`, req.url));
+  if (pathname.startsWith("/landing")) return NextResponse.rewrite(new URL("/vi/__not_found__", req.url));
+
   // Trang khách: luôn có tiền tố /vi hoặc /en
   const first = pathname.split("/")[1] ?? "";
   if (isLocale(first)) return NextResponse.next();
@@ -27,6 +35,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Bỏ qua API, file tĩnh và nội bộ Next
-  matcher: ["/((?!api|_next|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)"],
+  // Bỏ qua API, ảnh (/media), file tĩnh, nội bộ Next, và 2 route tải file lớn của admin
+  // (tự kiểm tra đăng nhập; đi qua middleware sẽ bị giới hạn kích thước body)
+  matcher: ["/((?!api|media|admin/media|admin/appearance/import|_next|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)"],
 };

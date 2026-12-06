@@ -14,7 +14,10 @@ export type Field =
   | { kind: "list"; key: string; label: string; itemLabel: string; min: number; max: number; fields: Field[] }
   /** Nhóm ô cố định */
   | { kind: "group"; key: string; label: string; fields: Field[] }
-  | { kind: "select"; key: string; label: string; options: { value: string; label: string }[] };
+  /** Chọn một giá trị. `picker` = hiển thị dạng thẻ có xem trước thay cho ô chọn thường */
+  | { kind: "select"; key: string; label: string; options: { value: string; label: string; description?: string }[]; picker?: "heroAnimation" }
+  /** Ảnh tải lên (lưu id của MediaAsset). Bản tiếng Anh để trống → dùng ảnh bên tiếng Việt */
+  | { kind: "image"; key: string; label: string; optional?: boolean; hint?: string };
 
 const HREF = /^(#[A-Za-z0-9_-]+|\/[^\s]*|https?:\/\/[^\s]+)$/;
 
@@ -35,7 +38,11 @@ export function fieldSchema(f: Field): z.ZodType {
     case "group":
       return objectSchema(f.fields);
     case "select":
-      return z.enum(f.options.map((o) => o.value) as [string, ...string[]]);
+      // Khối lưu trước khi có ô này → dùng lựa chọn đầu tiên (thêm ô cài đặt mới không làm hỏng khối cũ)
+      return z.enum(f.options.map((o) => o.value) as [string, ...string[]]).default(f.options[0].value);
+    case "image":
+      // Ô ảnh luôn được để trống ở bản tiếng Anh (dùng ảnh tiếng Việt), nên "bắt buộc" chỉ kiểm ở giao diện
+      return z.string().trim().refine((v) => v === "" || /^[a-z0-9]{20,40}$/.test(v), "Ảnh không hợp lệ");
   }
 }
 
@@ -48,6 +55,7 @@ export function emptyValue(f: Field): unknown {
   switch (f.kind) {
     case "text":
     case "href":
+    case "image":
       return "";
     case "lines":
       return [];
@@ -62,4 +70,18 @@ export function emptyValue(f: Field): unknown {
 
 export function emptyObject(fields: Field[]) {
   return Object.fromEntries(fields.map((f) => [f.key, emptyValue(f)]));
+}
+
+/** Bản tiếng Anh: ô ảnh để trống → lấy ảnh bên tiếng Việt (để không phải tải mỗi ảnh hai lần) */
+export function withImageFallback(fields: Field[], target: Record<string, unknown>, source: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...target };
+  for (const f of fields) {
+    if (f.kind === "image" && !out[f.key]) out[f.key] = source?.[f.key] ?? "";
+    if (f.kind === "group") out[f.key] = withImageFallback(f.fields, (out[f.key] as Record<string, unknown>) ?? {}, (source?.[f.key] as Record<string, unknown>) ?? {});
+    if (f.kind === "list") {
+      const src = (source?.[f.key] as Record<string, unknown>[]) ?? [];
+      out[f.key] = ((out[f.key] as Record<string, unknown>[]) ?? []).map((item, i) => withImageFallback(f.fields, item, src[i] ?? {}));
+    }
+  }
+  return out;
 }

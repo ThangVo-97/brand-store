@@ -40,7 +40,7 @@ export function ProductForm({ id, initial }: { id: string | null; initial: State
   const errText = (path: string) => err(path) && <span className="text-xs text-red-300">{err(path)}</span>;
 
   const set = <K extends keyof State>(k: K, v: State[K]) => setP((s) => ({ ...s, [k]: v }));
-  const setVariant = (i: number, patch: Partial<Variant>) => set("variants", p.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)));
+  const setVariant = (i: number, patch: Partial<Variant>) => setP((s) => ({ ...s, variants: s.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)) }));
 
   function save() {
     start(async () => {
@@ -59,7 +59,7 @@ export function ProductForm({ id, initial }: { id: string | null; initial: State
       {LANGS.map((l) => {
         const path = `${key}.${l.key}`;
         const v = p[key][l.key];
-        const onChange = (x: string) => set(key, { ...p[key], [l.key]: x });
+        const onChange = (x: string) => setP((s) => ({ ...s, [key]: { ...s[key], [l.key]: x } }));
         return (
           <div key={l.key} className="flex flex-col gap-1.5">
             <label htmlFor={path} className="text-xs text-smoke">{label} · {l.label}</label>
@@ -197,7 +197,7 @@ export function ProductForm({ id, initial }: { id: string | null; initial: State
               return (
                 <div key={l.key} className="flex flex-col gap-1.5">
                   <label htmlFor={path} className="text-xs text-smoke">{{ top: "Hương đầu", heart: "Hương giữa", base: "Hương cuối" }[tier]} · {l.label}</label>
-                  <input id={path} value={p.pyramid[tier][l.key]} onChange={(e) => set("pyramid", { ...p.pyramid, [tier]: { ...p.pyramid[tier], [l.key]: e.target.value } })} className={cls(path)} />
+                  <input id={path} value={p.pyramid[tier][l.key]} onChange={(e) => { const x = e.target.value; setP((s) => ({ ...s, pyramid: { ...s.pyramid, [tier]: { ...s.pyramid[tier], [l.key]: x } } })); }} className={cls(path)} />
                   {errText(path)}
                 </div>
               );

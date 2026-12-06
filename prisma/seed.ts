@@ -149,11 +149,16 @@ async function main() {
   const hasSite = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { id: true } });
   if (hasSite) {
     console.log("Site settings already exist, kept as is.");
-  } else {
-    await prisma.$transaction([
-      prisma.siteSettings.create({ data: { id: "default", brand: DEFAULT_PRESET.brand } }),
-      prisma.landingSection.createMany({
-        data: DEFAULT_PRESET.sections.map((s, sortOrder) => ({
+    return;
+  }
+  await prisma.$transaction(async (tx) => {
+    await tx.siteSettings.create({ data: { id: "default", brand: DEFAULT_PRESET.brand } });
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    for (const { sections, isHome, template, templateContent, brand, ...meta } of DEFAULT_PRESET.pages) {
+      const page = await tx.landingPage.create({ data: meta });
+      await tx.landingSection.createMany({
+        data: sections.map((s, sortOrder) => ({
+          pageId: page.id,
           type: s.type,
           sortOrder,
           enabled: s.enabled,
@@ -162,10 +167,11 @@ async function main() {
           navLabelEn: s.navLabelEn || null,
           content: s.content as object,
         })),
-      }),
-    ]);
-    console.log(`Seeded brand "${DEFAULT_PRESET.brand.name}" with ${DEFAULT_PRESET.sections.length} landing sections.`);
-  }
+      });
+      if (isHome) await tx.siteSettings.update({ where: { id: "default" }, data: { homePageId: page.id } });
+    }
+  });
+  console.log(`Seeded brand "${DEFAULT_PRESET.brand.name}" with ${DEFAULT_PRESET.pages.length} landing page(s).`);
 }
 
 main()

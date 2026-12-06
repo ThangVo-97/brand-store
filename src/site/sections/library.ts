@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { objectSchema, type Field } from "./fields";
+import { heroAnimationOptions } from "./hero-animations";
 
 /**
  * THƯ VIỆN KHỐI
@@ -41,12 +42,31 @@ const align: Field = {
 };
 const eyebrow: Field = { kind: "text", key: "eyebrow", label: "Dòng nhỏ phía trên", max: 80, optional: true };
 const title: Field = { kind: "text", key: "title", label: "Tiêu đề", max: 140 };
+const titleOpt: Field = { kind: "text", key: "title", label: "Tiêu đề", max: 140, optional: true };
+const columns: Field = {
+  kind: "select",
+  key: "columns",
+  label: "Số cột (màn hình lớn)",
+  options: [
+    { value: "3", label: "3 cột" },
+    { value: "2", label: "2 cột" },
+    { value: "4", label: "4 cột" },
+  ],
+};
+/** Thư viện hiệu ứng – chỉ dùng cho khối hero */
+const heroAnimation = (withImage: boolean): Field => ({ kind: "select", key: "animation", label: "Hiệu ứng", picker: "heroAnimation", options: heroAnimationOptions({ withImage }) });
+const buttons: Field[] = [
+  { kind: "text", key: "primaryLabel", label: "Nút chính – chữ", max: 40, optional: true },
+  { kind: "href", key: "primaryHref", label: "Nút chính – link", optional: true },
+  { kind: "text", key: "secondaryLabel", label: "Nút phụ – chữ", max: 40, optional: true },
+  { kind: "href", key: "secondaryHref", label: "Nút phụ – link", optional: true },
+];
 
 export const SECTION_LIBRARY = {
   hero: {
-    label: "Hero 3D",
-    description: "Màn hình đầu trang: tiêu đề lớn, đoạn giới thiệu, 2 nút và chai 3D lơ lửng.",
-    settings: [],
+    label: "Hero 3D (nước hoa)",
+    description: "Màn hình đầu trang: tiêu đề lớn, đoạn giới thiệu, 2 nút và chai 3D lơ lửng lấy từ sản phẩm trong kho.",
+    settings: [heroAnimation(false)],
     fields: [
       eyebrow,
       { kind: "text", key: "titleA", label: "Tiêu đề – phần thường", max: 120 },
@@ -59,7 +79,7 @@ export const SECTION_LIBRARY = {
     ],
     defaultAnchor: "top",
     defaults: {
-      settings: {},
+      settings: { animation: "rise" },
       vi: { eyebrow: "Bộ sưu tập mới", titleA: "Tiêu đề chính của", titleB: "thương hiệu", text: "Một đoạn ngắn giới thiệu thương hiệu.", primaryLabel: "Khám phá", primaryHref: "#collection", secondaryLabel: "", secondaryHref: "" },
       en: { eyebrow: "New collection", titleA: "The headline of", titleB: "your brand", text: "A short introduction to the brand.", primaryLabel: "Explore", primaryHref: "#collection", secondaryLabel: "", secondaryHref: "" },
     },
@@ -126,7 +146,7 @@ export const SECTION_LIBRARY = {
         max: 6,
         fields: [
           { kind: "text", key: "title", label: "Tên bước", max: 80 },
-          { kind: "text", key: "text", label: "Mô tả", max: 300, multiline: true },
+          { kind: "text", key: "text", label: "Mô tả", max: 300, multiline: true, optional: true },
         ],
       },
     ],
@@ -156,7 +176,7 @@ export const SECTION_LIBRARY = {
         max: 8,
         fields: [
           { kind: "text", key: "title", label: "Tiêu đề", max: 80 },
-          { kind: "text", key: "text", label: "Mô tả", max: 300, multiline: true },
+          { kind: "text", key: "text", label: "Mô tả", max: 300, multiline: true, optional: true },
         ],
       },
     ],
@@ -219,6 +239,200 @@ export const SECTION_LIBRARY = {
       settings: { tone: "dark" },
       vi: { eyebrow: "", title: "Câu hỏi thường gặp", items: [{ question: "Bao lâu thì nhận được hàng?", answer: "2–4 ngày làm việc." }] },
       en: { eyebrow: "", title: "Frequently asked questions", items: [{ question: "How long does delivery take?", answer: "2–4 business days." }] },
+    },
+  },
+  heroImage: {
+    label: "Hero có ảnh",
+    description: "Màn hình đầu trang với ảnh sản phẩm: tiêu đề lớn, đoạn giới thiệu, 2 nút. Ảnh đặt bên phải, bên trái hoặc làm nền.",
+    settings: [
+      tone,
+      {
+        kind: "select",
+        key: "layout",
+        label: "Vị trí ảnh",
+        options: [
+          { value: "right", label: "Ảnh bên phải" },
+          { value: "left", label: "Ảnh bên trái" },
+          { value: "background", label: "Ảnh làm nền (chữ đè lên)" },
+        ],
+      },
+      heroAnimation(true),
+    ],
+    fields: [
+      eyebrow,
+      title,
+      { kind: "text", key: "highlight", label: "Phần tiêu đề in nghiêng màu nhấn", max: 120, optional: true },
+      { kind: "text", key: "text", label: "Đoạn giới thiệu", max: 500, multiline: true, optional: true },
+      { kind: "image", key: "image", label: "Ảnh chính", hint: "Nên dùng ảnh rộng ≥ 1600px, nền trong (PNG/WEBP) nếu là ảnh sản phẩm" },
+      ...buttons,
+    ],
+    defaultAnchor: "top",
+    defaults: {
+      settings: { tone: "dark", layout: "right", animation: "rise" },
+      vi: { eyebrow: "Ra mắt", title: "Tên sản phẩm", highlight: "thế hệ mới", text: "Một câu giới thiệu ngắn về sản phẩm.", image: "", primaryLabel: "Mua ngay", primaryHref: "#products", secondaryLabel: "Xem thông số", secondaryHref: "#specs" },
+      en: { eyebrow: "New", title: "Product name", highlight: "next generation", text: "A short line about the product.", image: "", primaryLabel: "Buy now", primaryHref: "#products", secondaryLabel: "See specs", secondaryHref: "#specs" },
+    },
+  },
+  imageText: {
+    label: "Ảnh + chữ",
+    description: "Một ảnh lớn cạnh đoạn giới thiệu. Thêm nhiều khối này, đổi bên ảnh xen kẽ để kể từng điểm mạnh.",
+    settings: [
+      tone,
+      { kind: "select", key: "imageSide", label: "Ảnh nằm", options: [{ value: "left", label: "Bên trái" }, { value: "right", label: "Bên phải" }] },
+    ],
+    fields: [
+      { kind: "image", key: "image", label: "Ảnh" },
+      eyebrow,
+      title,
+      { kind: "text", key: "text", label: "Nội dung", max: 1500, multiline: true, optional: true },
+      { kind: "text", key: "buttonLabel", label: "Nút – chữ", max: 40, optional: true },
+      { kind: "href", key: "buttonHref", label: "Nút – link", optional: true },
+    ],
+    defaults: {
+      settings: { tone: "dark", imageSide: "left" },
+      vi: { image: "", eyebrow: "", title: "Điểm nổi bật", text: "Mô tả điểm nổi bật.", buttonLabel: "", buttonHref: "" },
+      en: { image: "", eyebrow: "", title: "Highlight", text: "Describe the highlight.", buttonLabel: "", buttonHref: "" },
+    },
+  },
+  features: {
+    label: "Tính năng",
+    description: "Lưới các tính năng, mỗi ô có ảnh/biểu tượng nhỏ (không bắt buộc), tiêu đề và mô tả.",
+    settings: [tone, columns],
+    fields: [
+      eyebrow,
+      title,
+      { kind: "text", key: "sub", label: "Mô tả", max: 400, optional: true },
+      {
+        kind: "list",
+        key: "items",
+        label: "Tính năng",
+        itemLabel: "Tính năng",
+        min: 1,
+        max: 12,
+        fields: [
+          { kind: "image", key: "image", label: "Ảnh / biểu tượng", optional: true },
+          { kind: "text", key: "title", label: "Tên", max: 80 },
+          { kind: "text", key: "text", label: "Mô tả", max: 300, multiline: true, optional: true },
+        ],
+      },
+    ],
+    defaultAnchor: "features",
+    defaults: {
+      settings: { tone: "alt", columns: "3" },
+      vi: { eyebrow: "Tính năng", title: "Vì sao bạn sẽ thích", sub: "", items: [{ image: "", title: "Tính năng 1", text: "" }, { image: "", title: "Tính năng 2", text: "" }, { image: "", title: "Tính năng 3", text: "" }] },
+      en: { eyebrow: "Features", title: "Why you will love it", sub: "", items: [{ image: "", title: "Feature 1", text: "" }, { image: "", title: "Feature 2", text: "" }, { image: "", title: "Feature 3", text: "" }] },
+    },
+  },
+  stats: {
+    label: "Số liệu nổi bật",
+    description: "Hàng số lớn kèm chú thích, ví dụ “20 giờ – thời lượng pin”.",
+    settings: [tone],
+    fields: [
+      eyebrow,
+      titleOpt,
+      {
+        kind: "list",
+        key: "items",
+        label: "Số liệu",
+        itemLabel: "Số liệu",
+        min: 1,
+        max: 6,
+        fields: [
+          { kind: "text", key: "value", label: "Con số", max: 20 },
+          { kind: "text", key: "label", label: "Chú thích", max: 80 },
+        ],
+      },
+    ],
+    defaults: {
+      settings: { tone: "dark" },
+      vi: { eyebrow: "", title: "", items: [{ value: "20 giờ", label: "Thời lượng pin" }, { value: "1.2 kg", label: "Trọng lượng" }, { value: "2 năm", label: "Bảo hành" }] },
+      en: { eyebrow: "", title: "", items: [{ value: "20 hrs", label: "Battery life" }, { value: "1.2 kg", label: "Weight" }, { value: "2 years", label: "Warranty" }] },
+    },
+  },
+  specs: {
+    label: "Thông số kỹ thuật",
+    description: "Bảng thông số hai cột (tên – giá trị), có thể kèm ảnh sản phẩm bên cạnh.",
+    settings: [tone],
+    fields: [
+      eyebrow,
+      title,
+      { kind: "image", key: "image", label: "Ảnh bên cạnh", optional: true },
+      {
+        kind: "list",
+        key: "rows",
+        label: "Thông số",
+        itemLabel: "Dòng",
+        min: 1,
+        max: 30,
+        fields: [
+          { kind: "text", key: "label", label: "Tên thông số", max: 60 },
+          { kind: "text", key: "value", label: "Giá trị", max: 200, optional: true },
+        ],
+      },
+    ],
+    defaultAnchor: "specs",
+    defaults: {
+      settings: { tone: "dark" },
+      vi: { eyebrow: "Thông số", title: "Cấu hình chi tiết", image: "", rows: [{ label: "Màn hình", value: "" }, { label: "Bộ xử lý", value: "" }, { label: "Bộ nhớ", value: "" }] },
+      en: { eyebrow: "Specs", title: "Technical specifications", image: "", rows: [{ label: "Display", value: "" }, { label: "Processor", value: "" }, { label: "Memory", value: "" }] },
+    },
+  },
+  showcase: {
+    label: "Sản phẩm / phiên bản",
+    description: "Thẻ sản phẩm có ảnh, tên, giá (chữ tự do) và nút dẫn tới link mua bên ngoài. Không dùng giỏ hàng của web.",
+    settings: [tone, columns],
+    fields: [
+      eyebrow,
+      title,
+      {
+        kind: "list",
+        key: "items",
+        label: "Sản phẩm",
+        itemLabel: "Sản phẩm",
+        min: 1,
+        max: 12,
+        fields: [
+          { kind: "image", key: "image", label: "Ảnh" },
+          { kind: "text", key: "name", label: "Tên", max: 80 },
+          { kind: "text", key: "price", label: "Giá (chữ tự do, ví dụ “Từ 24.990.000₫”)", max: 60, optional: true },
+          { kind: "text", key: "text", label: "Mô tả ngắn", max: 300, multiline: true, optional: true },
+          { kind: "text", key: "buttonLabel", label: "Nút – chữ", max: 40, optional: true },
+          { kind: "href", key: "buttonHref", label: "Nút – link", optional: true },
+        ],
+      },
+    ],
+    defaultAnchor: "products",
+    defaults: {
+      settings: { tone: "alt", columns: "3" },
+      vi: { eyebrow: "Sản phẩm", title: "Chọn phiên bản của bạn", items: [{ image: "", name: "Phiên bản tiêu chuẩn", price: "", text: "", buttonLabel: "Mua ngay", buttonHref: "" }, { image: "", name: "Phiên bản Pro", price: "", text: "", buttonLabel: "Mua ngay", buttonHref: "" }] },
+      en: { eyebrow: "Products", title: "Choose your model", items: [{ image: "", name: "Standard", price: "", text: "", buttonLabel: "Buy now", buttonHref: "" }, { image: "", name: "Pro", price: "", text: "", buttonLabel: "Buy now", buttonHref: "" }] },
+    },
+  },
+  gallery: {
+    label: "Thư viện ảnh",
+    description: "Lưới ảnh có chú thích (không bắt buộc).",
+    settings: [tone, columns],
+    fields: [
+      eyebrow,
+      titleOpt,
+      {
+        kind: "list",
+        key: "items",
+        label: "Ảnh",
+        itemLabel: "Ảnh",
+        min: 1,
+        max: 24,
+        fields: [
+          { kind: "image", key: "image", label: "Ảnh" },
+          { kind: "text", key: "caption", label: "Chú thích", max: 120, optional: true },
+        ],
+      },
+    ],
+    defaultAnchor: "gallery",
+    defaults: {
+      settings: { tone: "dark", columns: "3" },
+      vi: { eyebrow: "", title: "Hình ảnh", items: [{ image: "", caption: "" }, { image: "", caption: "" }, { image: "", caption: "" }] },
+      en: { eyebrow: "", title: "Gallery", items: [{ image: "", caption: "" }, { image: "", caption: "" }, { image: "", caption: "" }] },
     },
   },
 } satisfies Record<string, SectionDef>;

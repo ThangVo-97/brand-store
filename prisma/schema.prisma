@@ -12,10 +12,10 @@ datasource db {
 
 /// Dáng chai – quyết định mô hình 3D và hình minh hoạ
 enum BottleShape {
-  RECT     // chai vuông thuỷ tinh dày
+  RECT // chai vuông thuỷ tinh dày
   CYLINDER // chai trụ cao
-  FACETED  // chai cắt nhiều mặt
-  ROUND    // chai bầu tròn
+  FACETED // chai cắt nhiều mặt
+  ROUND // chai bầu tròn
 }
 
 /// Tâm trạng dùng cho Scent Finder
@@ -135,18 +135,53 @@ model Subscriber {
 /// Thương hiệu đang chạy (chỉ có một dòng, id = "default").
 /// Cấu trúc JSON được kiểm tra bằng Zod trong src/site/brand-schema.ts
 model SiteSettings {
-  id        String   @id @default("default")
-  brand     Json
-  updatedAt DateTime @updatedAt
+  id         String       @id @default("default")
+  brand      Json
+  /// Landing page đang dùng làm trang chủ (/vi, /en)
+  homePageId String?      @unique
+  homePage   LandingPage? @relation("HomePage", fields: [homePageId], references: [id], onDelete: SetNull)
+  updatedAt  DateTime     @updatedAt
+}
+
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Một landing page ghép từ các khối. Trang chủ: SiteSettings.homePageId; trang khác: /vi/p/<slug>
+model LandingPage {
+  id                String           @id @default(cuid())
+  slug              String           @unique
+  /// Tên để admin nhận ra, ví dụ "Tết 2027"
+  title             String
+  status            PageStatus       @default(DRAFT)
+  /// SEO riêng, để trống thì dùng của thương hiệu
+  metaTitleVi       String           @default("")
+  metaTitleEn       String           @default("")
+  metaDescriptionVi String           @default("")
+  metaDescriptionEn String           @default("")
+  sections          LandingSection[]
+  homeOf            SiteSettings?    @relation("HomePage")
+  /// Có template → bố cục lấy từ template, trang chỉ lưu nội dung (templateContent)
+  templateId        String?
+  template          LandingTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  /// { [slotId]: { vi: {...}, en: {...} } } – nội dung trang cho từng khối của template
+  templateContent   Json             @default("{}")
+  /// Thương hiệu riêng của trang (null → dùng thương hiệu chung). Kiểm tra bằng src/site/page-brand.ts
+  brand             Json?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 }
 
 /// Một khối trên landing page, lấy từ thư viện khối (src/site/sections)
 model LandingSection {
-  id         String   @id @default(cuid())
+  id         String      @id @default(cuid())
+  pageId     String
+  page       LandingPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
   /// Loại khối, khớp với key trong thư viện: hero, collection, story…
   type       String
-  sortOrder  Int      @default(0)
-  enabled    Boolean  @default(true)
+  sortOrder  Int         @default(0)
+  enabled    Boolean     @default(true)
   /// id HTML để link tới, ví dụ "collection" → /vi#collection
   anchor     String?
   /// Có nhãn → hiện trên menu header
@@ -154,8 +189,50 @@ model LandingSection {
   navLabelEn String?
   /// { settings: {...}, vi: {...}, en: {...} } theo cấu trúc của loại khối
   content    Json
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
-  @@index([sortOrder])
+  @@index([pageId, sortOrder])
+}
+
+/// Bố cục dùng chung cho nhiều landing page: thứ tự khối, cài đặt, nội dung mẫu
+model LandingTemplate {
+  id          String         @id @default(cuid())
+  name        String
+  description String         @default("")
+  slots       TemplateSlot[]
+  pages       LandingPage[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+/// Một khối trong template. Nội dung mỗi trang lưu ở LandingPage.templateContent[slot.id]
+model TemplateSlot {
+  id         String          @id @default(cuid())
+  templateId String
+  template   LandingTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  type       String
+  sortOrder  Int             @default(0)
+  enabled    Boolean         @default(true)
+  anchor     String?
+  navLabelVi String?
+  navLabelEn String?
+  /// { settings, vi, en } – settings dùng cho mọi trang; vi/en là nội dung mẫu khi trang chưa điền
+  content    Json
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([templateId, sortOrder])
+}
+
+/// Ảnh tải lên trong admin, phục vụ tại /media/<id>
+model MediaAsset {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

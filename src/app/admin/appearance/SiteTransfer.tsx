@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { importSiteAction, type FormResult } from "./actions";
+import type { FormResult } from "./actions";
 import { Notice } from "./ui";
 
 export function ImportForm() {
@@ -17,12 +17,13 @@ export function ImportForm() {
         const form = e.currentTarget;
         const fd = new FormData(form);
         start(async () => {
-          const r = await importSiteAction(fd);
+          const res = await fetch("/admin/appearance/import", { method: "POST", body: fd }).catch(() => null);
+          const r = (res ? await res.json().catch(() => ({ message: "Lỗi máy chủ khi nhập file." })) : { message: "Không kết nối được máy chủ." }) as FormResult & { summary?: string };
           if (r.ok && r.brandName) {
             form.reset();
             setResult(undefined);
             // v mới → form thương hiệu phía trên nạp lại giá trị vừa nhập
-            const qs = new URLSearchParams({ switched: r.brandName, v: String(Date.now()), ...(r.productSummary ? { products: r.productSummary } : {}) });
+            const qs = new URLSearchParams({ switched: r.brandName, v: String(Date.now()), ...(r.summary ? { summary: r.summary } : {}), ...(r.productSummary ? { products: r.productSummary } : {}) });
             router.push(`/admin/appearance?${qs}`);
           } else setResult(r);
         });

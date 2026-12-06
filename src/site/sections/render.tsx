@@ -10,7 +10,11 @@ import { Reveal } from "@/components/Reveal";
 import { Accordion } from "@/components/Accordion";
 import { RotateIcon, ServiceIcons } from "@/components/icons";
 import type { SectionRow } from "../site";
-import type { SectionType } from "./library";
+import { getDef, type SectionType } from "./library";
+import { withImageFallback } from "./fields";
+import type { HeroAnimationValue } from "./hero-animations";
+import { HeroMotion } from "@/components/hero/HeroMotion";
+import { Fragment, type CSSProperties } from "react";
 
 /**
  * GIAO DIỆN CỦA TỪNG KHỐI TRONG THƯ VIỆN
@@ -35,27 +39,51 @@ function tone(t: Tone | undefined) {
   };
 }
 
-function Hero({ c, id, ctx }: Props<{ eyebrow: string; titleA: string; titleB: string; text: string; primaryLabel: string; primaryHref: string; secondaryLabel: string; secondaryHref: string }>) {
+/** Tiêu đề tách từng từ để hiệu ứng "chữ hiện từng từ" / "màn che" chạy được (--i = thứ tự từ) */
+function Words({ text, from = 0 }: { text: string; from?: number }) {
+  return text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w, i) => (
+      <Fragment key={i}>
+        {i > 0 && " "}
+        <span className="ha-wm"><span className="ha-word" style={{ "--i": from + i } as CSSProperties}>{w}</span></span>
+      </Fragment>
+    ));
+}
+const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
+/** Thứ tự xuất hiện của từng phần trong hero */
+const d = (n: number) => ({ "--d": n }) as CSSProperties;
+
+function HeroTitle({ main, highlight, className }: { main: string; highlight?: string; className: string }) {
+  return (
+    <h1 className={`ha-item ha-title ${className}`} style={d(1)}>
+      <Words text={main} />
+      {/* Ô nhập đã bị trim nên tự thêm khoảng trắng giữa hai phần */}
+      {highlight && <> <em className="text-accent"><Words text={highlight} from={wordCount(main)} /></em></>}
+    </h1>
+  );
+}
+
+type HeroSettings = { animation: HeroAnimationValue };
+
+function Hero({ c, s, id, ctx }: Props<{ eyebrow: string; titleA: string; titleB: string; text: string; primaryLabel: string; primaryHref: string; secondaryLabel: string; secondaryHref: string }, HeroSettings>) {
   const hero = ctx.products.find((p) => p.shape === "RECT") ?? ctx.products[0];
   return (
-    <section id={id} className="container-x flex flex-wrap items-center gap-16 pb-28 pt-16 md:pt-24">
-      <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-7">
-        {c.eyebrow && <p className="eyebrow animate-fade-up [animation-delay:150ms]">{c.eyebrow}</p>}
-        <h1 className="animate-fade-up font-display text-[52px] font-normal leading-[1.05] tracking-tight [animation-delay:350ms] md:text-[76px]">
-          {c.titleA}
-          {/* Ô nhập đã bị trim nên tự thêm khoảng trắng giữa hai phần */}
-          {c.titleB && <> <em className="text-accent">{c.titleB}</em></>}
-        </h1>
-        <p className="max-w-[460px] animate-fade-up text-base leading-8 text-sand [animation-delay:600ms]">{c.text}</p>
+    <HeroMotion animation={s.animation} id={id} className="container-x flex flex-wrap items-center gap-16 pb-28 pt-16 md:pt-24">
+      <div className="ha-copy flex min-w-0 flex-[1_1_480px] flex-col gap-7">
+        {c.eyebrow && <p className="eyebrow ha-item" style={d(0)}>{c.eyebrow}</p>}
+        <HeroTitle main={c.titleA} highlight={c.titleB} className="font-display text-[52px] font-normal leading-[1.05] tracking-tight md:text-[76px]" />
+        <p className="ha-item max-w-[460px] text-base leading-8 text-sand" style={d(2)}>{c.text}</p>
         {(c.primaryLabel || c.secondaryLabel) && (
-          <div className="mt-2 flex animate-fade-up flex-wrap gap-4 [animation-delay:850ms]">
+          <div className="ha-item mt-2 flex flex-wrap gap-4" style={d(3)}>
             {c.primaryLabel && c.primaryHref && <a href={c.primaryHref} className="btn-primary">{c.primaryLabel}</a>}
             {c.secondaryLabel && c.secondaryHref && <a href={c.secondaryHref} className="btn-ghost">{c.secondaryLabel}</a>}
           </div>
         )}
       </div>
       {hero && (
-        <div className="relative h-[480px] min-w-0 flex-[1_1_380px] md:h-[580px]">
+        <div className="ha-media relative h-[480px] min-w-0 flex-[1_1_380px] md:h-[580px]" style={d(1)}>
           <div
             aria-hidden
             className="absolute inset-0 m-auto h-[460px] w-[460px] max-w-full animate-pulse rounded-full [animation-duration:6s]"
@@ -67,7 +95,7 @@ function Hero({ c, id, ctx }: Props<{ eyebrow: string; titleA: string; titleB: s
           </p>
         </div>
       )}
-    </section>
+    </HeroMotion>
   );
 }
 
@@ -213,6 +241,214 @@ function Faq({ c, s, id }: Props<{ eyebrow: string; title: string; items: { ques
   );
 }
 
+/* ── Khối có ảnh (trang giới thiệu sản phẩm công nghệ…) ───── */
+
+/** Ảnh tải lên; chưa có ảnh → khung giữ chỗ (thấy được khi template chưa điền) */
+function Img({ id, alt, className = "", contain = false, eager = false }: { id: string; alt: string; className?: string; contain?: boolean; eager?: boolean }) {
+  if (!id) {
+    return (
+      <div aria-hidden className={`flex items-center justify-center bg-gradient-to-br from-ink-3 to-ink-4 text-xs uppercase tracking-[0.25em] text-ash ${className}`}>
+        Ảnh
+      </div>
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`/media/${id}`} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" {...(eager ? { fetchPriority: "high" as const } : {})} className={`${contain ? "object-contain" : "object-cover"} ${className}`} />;
+}
+
+/** Link ra ngoài mở tab mới */
+const ext = (href: string) => (/^https?:\/\//.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {});
+
+const COLS: Record<string, string> = { "2": "md:grid-cols-2", "3": "md:grid-cols-2 lg:grid-cols-3", "4": "sm:grid-cols-2 lg:grid-cols-4" };
+
+function Buttons({ c, k }: { c: { primaryLabel?: string; primaryHref?: string; secondaryLabel?: string; secondaryHref?: string }; k: ReturnType<typeof tone> }) {
+  if (!(c.primaryLabel && c.primaryHref) && !(c.secondaryLabel && c.secondaryHref)) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-4">
+      {c.primaryLabel && c.primaryHref && <a href={c.primaryHref} {...ext(c.primaryHref)} className={k.button}>{c.primaryLabel}</a>}
+      {c.secondaryLabel && c.secondaryHref && <a href={c.secondaryHref} {...ext(c.secondaryHref)} className="btn-ghost">{c.secondaryLabel}</a>}
+    </div>
+  );
+}
+
+function Heading({ eyebrow, title, k, center = false, sub }: { eyebrow?: string; title?: string; k: ReturnType<typeof tone>; center?: boolean; sub?: string }) {
+  if (!eyebrow && !title && !sub) return null;
+  return (
+    <Reveal className={`mb-14 flex flex-col gap-4 ${center ? "items-center text-center" : ""}`}>
+      {eyebrow && <p className={k.eyebrow}>{eyebrow}</p>}
+      {title && <h2 className="heading-xl max-w-[900px]">{title}</h2>}
+      {sub && <p className={`max-w-[640px] text-base leading-8 ${k.body}`}>{sub}</p>}
+    </Reveal>
+  );
+}
+
+type HeroImageC = { eyebrow: string; title: string; highlight: string; text: string; image: string; primaryLabel: string; primaryHref: string; secondaryLabel: string; secondaryHref: string };
+function HeroImage({ c, s, id }: Props<HeroImageC, HeroSettings & { tone: Tone; layout: "right" | "left" | "background" }>) {
+  const k = tone(s.tone);
+  const bg = s.layout === "background";
+  const heading = (
+    <>
+      {c.eyebrow && <p className={`${k.eyebrow} ha-item`} style={d(0)}>{c.eyebrow}</p>}
+      <HeroTitle main={c.title} highlight={c.highlight} className="font-display text-[48px] font-normal leading-[1.05] tracking-tight md:text-[72px]" />
+      {c.text && <p className={`ha-item max-w-[520px] text-base leading-8 ${bg ? "text-ivory/90" : k.body}`} style={d(2)}>{c.text}</p>}
+      <div className="ha-item" style={d(3)}><Buttons c={c} k={k} /></div>
+    </>
+  );
+  if (bg) {
+    return (
+      <HeroMotion animation={s.animation} id={id} className="relative isolate flex min-h-[640px] items-end overflow-hidden md:min-h-[760px]">
+        <div className="ha-media ha-bg absolute inset-0 -z-20">
+          <div className="ha-frame h-full w-full">
+            <Img id={c.image} alt={c.title} eager className="ha-img h-full w-full" />
+          </div>
+        </div>
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/60 to-transparent" />
+        <div className="ha-copy container-x flex flex-col gap-6 pb-24 pt-40 text-ivory">{heading}</div>
+      </HeroMotion>
+    );
+  }
+  return (
+    <HeroMotion animation={s.animation} id={id} className={`overflow-hidden ${k.section}`}>
+      <div className={`container-x flex flex-wrap items-center gap-14 pb-24 pt-16 md:pt-24 ${s.layout === "left" ? "flex-row-reverse" : ""}`}>
+        <div className="ha-copy flex min-w-0 flex-[1_1_440px] flex-col gap-6">{heading}</div>
+        <div className="ha-media min-w-0 flex-[1_1_440px]" style={d(1.5)}>
+          <div className="ha-frame relative isolate">
+            <Img id={c.image} alt={c.title} contain eager className="ha-img aspect-[4/3] w-full" />
+          </div>
+        </div>
+      </div>
+    </HeroMotion>
+  );
+}
+
+function ImageText({ c, s, id }: Props<{ image: string; eyebrow: string; title: string; text: string; buttonLabel: string; buttonHref: string }, { tone: Tone; imageSide: "left" | "right" }>) {
+  const k = tone(s.tone);
+  return (
+    <section id={id} className={`border-t ${k.line} ${k.section}`}>
+      <div className={`container-x flex flex-wrap items-center gap-14 py-24 ${s.imageSide === "right" ? "flex-row-reverse" : ""}`}>
+        <Reveal className="min-w-0 flex-[1_1_440px]">
+          <Img id={c.image} alt={c.title} className="aspect-[4/3] w-full" />
+        </Reveal>
+        <Reveal className="flex min-w-0 flex-[1_1_400px] flex-col gap-5">
+          {c.eyebrow && <p className={k.eyebrow}>{c.eyebrow}</p>}
+          <h2 className="heading-xl">{c.title}</h2>
+          {c.text && <p className={`whitespace-pre-line text-base leading-[1.9] ${k.body}`}>{c.text}</p>}
+          {c.buttonLabel && c.buttonHref && <a href={c.buttonHref} {...ext(c.buttonHref)} className={`${k.button} mt-2 w-fit`}>{c.buttonLabel}</a>}
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Features({ c, s, id }: Props<{ eyebrow: string; title: string; sub: string; items: { image: string; title: string; text: string }[] }, { tone: Tone; columns: string }>) {
+  const k = tone(s.tone);
+  return (
+    <section id={id} className={`border-t ${k.line} ${k.section}`}>
+      <div className="container-x py-24">
+        <Heading eyebrow={c.eyebrow} title={c.title} sub={c.sub} k={k} center />
+        <Reveal stagger={0.08} className={`grid gap-6 ${COLS[s.columns] ?? COLS["3"]}`}>
+          {c.items.map((it, i) => (
+            <div key={i} className={`flex flex-col gap-4 border p-8 ${k.line}`}>
+              {it.image && <Img id={it.image} alt="" contain className="h-14 w-14" />}
+              <h3 className="font-display text-[26px] font-medium">{it.title}</h3>
+              {it.text && <p className={`text-sm leading-7 ${k.body}`}>{it.text}</p>}
+            </div>
+          ))}
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Stats({ c, s, id }: Props<{ eyebrow: string; title: string; items: { value: string; label: string }[] }, { tone: Tone }>) {
+  const k = tone(s.tone);
+  return (
+    <section id={id} className={`border-t ${k.line} ${k.section}`}>
+      <div className="container-x py-20">
+        <Heading eyebrow={c.eyebrow} title={c.title} k={k} center />
+        <Reveal stagger={0.1} className="flex flex-wrap justify-center gap-x-16 gap-y-10 text-center">
+          {c.items.map((it, i) => (
+            <div key={i} className="flex min-w-[160px] flex-col gap-2">
+              <span className={`font-display text-[56px] leading-none ${s.tone === "light" ? "text-accent-dark" : "text-accent"}`}>{it.value}</span>
+              <span className={`text-xs uppercase tracking-[0.2em] ${k.body}`}>{it.label}</span>
+            </div>
+          ))}
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Specs({ c, s, id }: Props<{ eyebrow: string; title: string; image: string; rows: { label: string; value: string }[] }, { tone: Tone }>) {
+  const k = tone(s.tone);
+  return (
+    <section id={id} className={`border-t ${k.line} ${k.section}`}>
+      <div className="container-x py-24">
+        <Heading eyebrow={c.eyebrow} title={c.title} k={k} />
+        <div className="flex flex-wrap items-start gap-14">
+          {c.image && (
+            <Reveal className="min-w-0 flex-[1_1_360px]">
+              <Img id={c.image} alt={c.title} contain className="aspect-square w-full" />
+            </Reveal>
+          )}
+          <Reveal className="min-w-0 flex-[2_1_480px]">
+            <dl className={`border-t ${k.line}`}>
+              {c.rows.map((r, i) => (
+                <div key={i} className={`grid gap-2 border-b py-4 sm:grid-cols-[220px_1fr] ${k.line}`}>
+                  <dt className={`text-sm ${k.body}`}>{r.label}</dt>
+                  <dd className="whitespace-pre-line text-[15px]">{r.value || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type ShowItem = { image: string; name: string; price: string; text: string; buttonLabel: string; buttonHref: string };
+function Showcase({ c, s, id }: Props<{ eyebrow: string; title: string; items: ShowItem[] }, { tone: Tone; columns: string }>) {
+  const k = tone(s.tone);
+  return (
+    <section id={id} className={`border-t ${k.line} ${k.section}`}>
+      <div className="container-x py-24">
+        <Heading eyebrow={c.eyebrow} title={c.title} k={k} center />
+        <Reveal stagger={0.1} className={`grid gap-7 ${COLS[s.columns] ?? COLS["3"]}`}>
+          {c.items.map((it, i) => (
+            <article key={i} className={`flex flex-col gap-4 border p-6 ${k.line}`}>
+              <Img id={it.image} alt={it.name} contain className="aspect-square w-full" />
+              <h3 className="font-display text-[28px] font-medium">{it.name}</h3>
+              {it.price && <p className={s.tone === "light" ? "text-accent-dark" : "text-accent-light"}>{it.price}</p>}
+              {it.text && <p className={`flex-1 whitespace-pre-line text-sm leading-7 ${k.body}`}>{it.text}</p>}
+              {it.buttonLabel && it.buttonHref && <a href={it.buttonHref} {...ext(it.buttonHref)} className={`${k.button} mt-auto w-full`}>{it.buttonLabel}</a>}
+            </article>
+          ))}
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Gallery({ c, s, id }: Props<{ eyebrow: string; title: string; items: { image: string; caption: string }[] }, { tone: Tone; columns: string }>) {
+  const k = tone(s.tone);
+  return (
+    <section id={id} className={`border-t ${k.line} ${k.section}`}>
+      <div className="container-x py-24">
+        <Heading eyebrow={c.eyebrow} title={c.title} k={k} />
+        <Reveal stagger={0.06} className={`grid gap-4 ${COLS[s.columns] ?? COLS["3"]}`}>
+          {c.items.map((it, i) => (
+            <figure key={i} className="flex flex-col gap-2">
+              <Img id={it.image} alt={it.caption} className="aspect-[4/3] w-full" />
+              {it.caption && <figcaption className={`text-xs ${k.body}`}>{it.caption}</figcaption>}
+            </figure>
+          ))}
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const RENDERERS: Record<SectionType, (p: Props<any, any>) => React.ReactNode> = {
   hero: Hero,
@@ -224,6 +460,13 @@ const RENDERERS: Record<SectionType, (p: Props<any, any>) => React.ReactNode> = 
   text: TextSection,
   cta: Cta,
   faq: Faq,
+  heroImage: HeroImage,
+  imageText: ImageText,
+  features: Features,
+  stats: Stats,
+  specs: Specs,
+  showcase: Showcase,
+  gallery: Gallery,
 };
 
 export function LandingSections({ sections, ctx }: { sections: SectionRow[]; ctx: Ctx }) {
@@ -231,6 +474,8 @@ export function LandingSections({ sections, ctx }: { sections: SectionRow[]; ctx
     .filter((s) => s.enabled)
     .map((s) => {
       const Render = RENDERERS[s.type];
-      return <Render key={s.id} c={s.content[ctx.locale]} s={s.content.settings} id={s.anchor || undefined} ctx={ctx} />;
+      // Bản tiếng Anh để trống ảnh → dùng ảnh bản tiếng Việt
+      const c = ctx.locale === "en" ? withImageFallback(getDef(s.type).fields, s.content.en, s.content.vi) : s.content.vi;
+      return <Render key={s.id} c={c} s={s.content.settings} id={s.anchor || undefined} ctx={ctx} />;
     });
 }
