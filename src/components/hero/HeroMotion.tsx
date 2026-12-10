@@ -3,21 +3,21 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Khung khối hero: gắn `data-ha` (hiệu ứng đã chọn) để CSS trong globals.css chạy,
- * và lo hai hiệu ứng cần JS:
- *  - tilt: ghi --mx/--my (-1…1) theo vị trí con trỏ (chỉ máy có chuột)
- *  - parallax: ghi --p (0…1) theo quãng đã cuộn qua khối
- * Người dùng bật "giảm chuyển động" thì bỏ qua.
+ * Khung khối hero: gắn `data-ha` (hiệu ứng xuất hiện) và `data-hm` (chuyển động của ảnh phẳng)
+ * để CSS trong globals.css chạy, và lo hai chuyển động cần JS:
+ *  - pointer: ghi --mx/--my (-1…1) theo vị trí con trỏ (chỉ máy có chuột)
+ *  - scroll: ghi --p (0…1) theo quãng đã cuộn qua khối
+ * Cảnh 3D tự lo chuyển động nên không truyền `motion`. Người dùng bật "giảm chuyển động" thì bỏ qua.
  */
-export function HeroMotion({ animation, id, className, children }: { animation: string; id?: string; className?: string; children: ReactNode }) {
+export function HeroMotion({ animation, motion, id, className, children }: { animation: string; motion?: string; id?: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || (animation !== "tilt" && animation !== "parallax")) return;
+    if (!el || (motion !== "pointer" && motion !== "scroll")) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    if (animation === "tilt") {
+    if (motion === "pointer") {
       if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
       const move = (e: PointerEvent) => {
         const r = el.getBoundingClientRect();
@@ -56,10 +56,10 @@ export function HeroMotion({ animation, id, className, children }: { animation: 
       window.removeEventListener("resize", schedule);
       el.style.removeProperty("--p");
     };
-  }, [animation]);
+  }, [motion]);
 
   return (
-    <section ref={ref} id={id} data-ha={animation} className={className}>
+    <section ref={ref} id={id} data-ha={animation} data-hm={motion} className={className}>
       {children}
     </section>
   );

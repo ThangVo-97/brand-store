@@ -14,8 +14,7 @@ export type Field =
   | { kind: "list"; key: string; label: string; itemLabel: string; min: number; max: number; fields: Field[] }
   /** Nhóm ô cố định */
   | { kind: "group"; key: string; label: string; fields: Field[] }
-  /** Chọn một giá trị. `picker` = hiển thị dạng thẻ có xem trước thay cho ô chọn thường */
-  | { kind: "select"; key: string; label: string; options: { value: string; label: string; description?: string }[]; picker?: "heroAnimation" }
+  | { kind: "select"; key: string; label: string; options: { value: string; label: string; description?: string }[] }
   /** Ảnh tải lên (lưu id của MediaAsset). Bản tiếng Anh để trống → dùng ảnh bên tiếng Việt */
   | { kind: "image"; key: string; label: string; optional?: boolean; hint?: string };
 

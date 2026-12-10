@@ -73,9 +73,9 @@ html.lenis body { height: auto; }
 /* ===== Hiệu ứng hero =====
    Danh sách hiệu ứng: src/site/sections/hero-animations.ts. Khối hero gắn data-ha="<hiệu ứng>".
    Cấu trúc: .ha-copy (cột chữ) > .ha-item (--d = thứ tự) / .ha-title > .ha-wm > .ha-word (--i = thứ tự từ)
-             .ha-media (lớp ngoài: hiện dần) > .ha-frame (nghiêng / màn che / quầng sáng) > .ha-img (phóng / lơ lửng)
+             .ha-media (lớp ngoài: hiệu ứng xuất hiện, data-ha) > .ha-frame / .ha-img (chuyển động hình, data-hm)
    Mỗi lớp chỉ giữ một loại transform để các hiệu ứng không đè nhau.
-   [data-ha-preview] = ô xem trước trong admin: giả lập chuột / cuộn bằng animation. */
+   (Chuyển động của hình bên phải: mục "Chuyển động hình hero" bên dưới, data-hm.) */
 @property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --mx { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --my { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -118,44 +118,51 @@ html.lenis body { height: auto; }
 [data-ha="reveal"] .ha-item.ha-title { animation: none; }
 [data-ha="reveal"] .ha-wm { overflow: hidden; vertical-align: top; padding: 0.3em 0.06em 0.16em; margin: -0.3em -0.06em -0.16em; }
 [data-ha="reveal"] .ha-word { animation: ha-mask 1s var(--ha-ease) both; animation-delay: calc(var(--i, 0) * 60ms + 150ms); }
-[data-ha][data-ha="reveal"] .ha-media { animation: none; }
-[data-ha="reveal"] .ha-frame { animation: ha-wipe 1.4s cubic-bezier(0.7, 0, 0.2, 1) 0.35s both; overflow: hidden; }
+[data-ha][data-ha="reveal"] .ha-media { animation: ha-wipe 1.4s cubic-bezier(0.7, 0, 0.2, 1) 0.35s both; }
 [data-ha="reveal"] .ha-img { animation: ha-settle 1.8s var(--ha-ease) 0.35s both; }
 
+/* ===== Chuyển động hình hero (ảnh phẳng) =====
+   Danh sách: src/site/sections/hero-motions.ts. Khối hero gắn data-hm="<chuyển động>" khi hình là ảnh phẳng
+   (cảnh 3D tự chuyển động trong HeroScene.tsx). Chuyển động nằm ở .ha-frame / .ha-img nên không đè hiệu ứng xuất hiện ở .ha-media.
+   [data-hm-preview] = ô xem trước trong admin: giả lập chuột / cuộn bằng animation. */
+@keyframes hm-spin { from { transform: perspective(1100px) rotateY(-28deg); } to { transform: perspective(1100px) rotateY(28deg); } }
+@keyframes hm-swing { 0%, 100% { transform: perspective(1100px) rotateY(-10deg) rotateZ(-1.5deg); } 50% { transform: perspective(1100px) rotateY(10deg) rotateZ(1.5deg); } }
+
 /* zoom: ảnh thu dần về khung */
-[data-ha="zoom"] .ha-frame { overflow: hidden; }
-[data-ha="zoom"] .ha-img { animation: ha-zoom 9s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
+[data-hm="zoom"] .ha-frame { overflow: hidden; }
+[data-hm="zoom"] .ha-img { animation: ha-zoom 9s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
 
 /* float: ảnh bồng bềnh + quầng sáng màu nhấn phía sau */
-[data-ha="float"] .ha-img { animation: ha-float 6s ease-in-out 1.2s infinite; }
-[data-ha="float"] .ha-frame::before {
+[data-hm="float"] .ha-img { animation: ha-float 6s ease-in-out 1.2s infinite; }
+[data-hm="float"] .ha-frame::before {
   content: ""; position: absolute; inset: 8%; z-index: -1; border-radius: 9999px;
   background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 32%, transparent) 0%, transparent 70%);
   animation: ha-glow 6s ease-in-out infinite;
 }
-[data-ha="float"] .ha-bg .ha-frame::before { content: none; }
-[data-ha="float"] .ha-bg .ha-img { animation: ha-breathe 14s ease-in-out infinite; }
+[data-hm="float"] .ha-bg .ha-frame::before { content: none; }
+[data-hm="float"] .ha-bg .ha-img { animation: ha-breathe 14s ease-in-out infinite; }
 
-/* tilt: nghiêng 3D theo con trỏ (ảnh nền thì trượt nhẹ ngược chiều) */
-[data-ha="tilt"] .ha-frame {
+/* pointer: nghiêng 3D theo con trỏ (ảnh nền thì trượt nhẹ ngược chiều) */
+[data-hm="pointer"] .ha-frame {
   transform: perspective(1100px) rotateX(calc(var(--my) * -7deg)) rotateY(calc(var(--mx) * 9deg));
   transition: transform 0.5s ease-out;
 }
-[data-ha="tilt"] .ha-bg .ha-frame {
-  transform: scale(1.08) translate(calc(var(--mx) * -1.5%), calc(var(--my) * -1.5%));
-}
+[data-hm="pointer"] .ha-bg .ha-frame { transform: scale(1.08) translate(calc(var(--mx) * -1.5%), calc(var(--my) * -1.5%)); }
 
-/* parallax: ảnh trôi chậm, chữ trôi ngược và mờ dần khi cuộn */
-[data-ha="parallax"] .ha-frame { transform: translateY(calc(var(--p) * 22%)); }
-[data-ha="parallax"] .ha-bg .ha-frame { transform: translateY(calc(var(--p) * 30%)) scale(1.05); }
-[data-ha="parallax"] .ha-copy { transform: translateY(calc(var(--p) * -60px)); opacity: calc(1 - var(--p) * 1.3); }
+/* spin / swing: xoay qua lại */
+[data-hm="spin"] .ha-frame { animation: hm-spin 4.5s ease-in-out infinite alternate; }
+[data-hm="swing"] .ha-frame { animation: hm-swing 5s ease-in-out infinite; }
+[data-hm="spin"] .ha-bg .ha-frame, [data-hm="swing"] .ha-bg .ha-frame { animation: ha-breathe 10s ease-in-out infinite; }
+
+/* scroll: cuộn xuống thì ảnh trôi chậm và xoay nhẹ */
+[data-hm="scroll"] .ha-frame { transform: perspective(1100px) translateY(calc(var(--p) * 22%)) rotateY(calc(var(--p) * -18deg)); }
+[data-hm="scroll"] .ha-bg .ha-frame { transform: translateY(calc(var(--p) * 30%)) scale(1.05); }
 
 /* Ô xem trước trong admin */
-[data-ha-preview][data-ha="tilt"] { animation: ha-preview-pointer 4s ease-in-out infinite; }
-[data-ha-preview][data-ha="tilt"] .ha-frame { transition: none; }
-[data-ha-preview][data-ha="parallax"] { animation: ha-preview-scroll 3.2s ease-in-out infinite alternate; }
-[data-ha-preview][data-ha="parallax"] .ha-copy { transform: translateY(calc(var(--p) * -14px)); }
-[data-ha-preview][data-ha="zoom"] .ha-img { animation-duration: 4s; }
+[data-hm-preview][data-hm="pointer"] { animation: ha-preview-pointer 4s ease-in-out infinite; }
+[data-hm-preview][data-hm="pointer"] .ha-frame { transition: none; }
+[data-hm-preview][data-hm="scroll"] { animation: ha-preview-scroll 3.2s ease-in-out infinite alternate; }
+[data-hm-preview][data-hm="zoom"] .ha-img { animation-duration: 4s; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

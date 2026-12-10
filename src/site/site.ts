@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import type { Locale } from "@/lib/i18n/config";
 import type { Prisma } from "@/generated/prisma/client";
 import { brandSchema, type BrandSettings } from "./brand-schema";
-import { getDef, isSectionType, sectionSchema, type SectionData } from "./sections/library";
+import { getDef, isSectionType, sectionSchema, styleOverrideSchema, type SectionData } from "./sections/library";
+import type { TemplateContentData } from "./page-schema";
 import { objectSchema } from "./sections/fields";
 import { pageBrandSchema, type PageBrand } from "./page-brand";
 import type { MediaData, PageData, PageMeta, TemplateData } from "./page-schema";
@@ -27,7 +28,7 @@ export type PageRow = PageMeta & {
 };
 export type SlotRow = SectionRow & { templateId: string };
 /** Nội dung trang theo template: { [slotId]: { vi, en } } */
-export type TemplateContent = Record<string, { vi: Record<string, unknown>; en: Record<string, unknown> }>;
+export type TemplateContent = TemplateContentData;
 
 /* ── Thương hiệu ───────────────────────────────────────────── */
 
@@ -152,7 +153,15 @@ function slotContentFor(slot: SlotRow, content: TemplateContent[string] | undefi
     const parsed = content?.[locale] ? schema.safeParse(content[locale]) : null;
     return parsed?.success ? (parsed.data as Record<string, unknown>) : slot.content[locale];
   };
-  return { settings: slot.content.settings, vi: pick("vi"), en: pick("en") };
+  return { settings: { ...slot.content.settings, ...pageStyle(slot.type, content?.style) }, vi: pick("vi"), en: pick("en") };
+}
+
+/** Animation riêng của trang cho khối hero (chỉ phần hợp lệ, bỏ ô trống) */
+export function pageStyle(type: SectionRow["type"], style: unknown): Record<string, string> {
+  if (!style) return {};
+  const parsed = styleOverrideSchema(type).safeParse(style);
+  if (!parsed.success) return {};
+  return Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => typeof v === "string")) as Record<string, string>;
 }
 
 export async function getPageTemplateContent(pageId: string): Promise<TemplateContent> {
@@ -171,7 +180,11 @@ async function validTemplateContent(pageId: string, templateId: string): Promise
     const schema = objectSchema(getDef(slot.type).fields);
     const vi = schema.safeParse(v.vi);
     const en = schema.safeParse(v.en);
-    if (vi.success && en.success) out[slot.id] = { vi: vi.data as Record<string, unknown>, en: en.data as Record<string, unknown> };
+    const entry: TemplateContent[string] = {};
+    if (vi.success && en.success) Object.assign(entry, { vi: vi.data as Record<string, unknown>, en: en.data as Record<string, unknown> });
+    const style = pageStyle(slot.type, v.style);
+    if (Object.keys(style).length) entry.style = style;
+    if (Object.keys(entry).length) out[slot.id] = entry;
   }
   return out;
 }

@@ -103,7 +103,14 @@ async function TemplateContent({ pageId, templateId, templateName }: { pageId: s
       </div>
       <PageContentEditor
         pageId={pageId}
-        slots={slots.map((s) => ({ id: s.id, type: s.type, enabled: s.enabled, anchor: s.anchor, defaults: { vi: s.content.vi, en: s.content.en } }))}
+        slots={slots.map((s) => ({
+          id: s.id,
+          type: s.type,
+          enabled: s.enabled,
+          anchor: s.anchor,
+          defaults: { vi: s.content.vi, en: s.content.en },
+          templateStyle: Object.fromEntries(Object.entries(s.content.settings).filter(([, v]) => typeof v === "string")) as Record<string, string>,
+        }))}
         initial={content}
       />
     </>

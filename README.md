@@ -40,7 +40,14 @@ Các bước:
 
 **Thư viện khối.** Cho trang bán nước hoa: Hero 3D, Dải chữ chạy, Bộ sưu tập, Gợi ý theo tâm trạng, Câu chuyện & các bước, Dịch vụ. Dùng chung: Đoạn văn, Banner kêu gọi, Câu hỏi thường gặp. Cho trang giới thiệu sản phẩm (dẫn link ra ngoài): Hero có ảnh, Ảnh + chữ, Tính năng, Số liệu nổi bật, Thông số kỹ thuật, Sản phẩm / phiên bản, Thư viện ảnh. Mỗi khối có nội dung vi/en riêng, cài đặt nền/căn chữ và anchor (`#collection`).
 
-**Thư viện hiệu ứng hero.** Chỉ khối hero có hiệu ứng tuỳ chọn (các khối khác giữ hiệu ứng hiện dần khi cuộn tới). Trong phần *Cài đặt* của khối hero, chọn bằng thẻ có xem trước chuyển động: Hiện dần (mặc định), Chữ hiện từng từ, Màn che mở ra, Ảnh phóng chậm, Ảnh lơ lửng, Nghiêng theo chuột, Chiều sâu khi cuộn, Không hiệu ứng. Hero 3D chỉ có các hiệu ứng chữ. Hiệu ứng là cài đặt bố cục nên đặt ở template thì mọi trang dùng template đổi theo. Người dùng bật "giảm chuyển động" sẽ thấy nội dung hiện ngay. Danh sách nằm ở `src/site/sections/hero-animations.ts`, CSS ở mục "Hiệu ứng hero" trong `globals.css`, phần cần JS ở `src/components/hero/HeroMotion.tsx`.
+**Animation của hero.** Khối hero có một khối *Animation của hero* gộp ba lựa chọn, kèm một khung xem trước cả hero thu nhỏ (rê chuột vào lựa chọn để xem thử, cảnh 3D thật, ảnh thật của khối):
+- *Hình bên phải* (chỉ "Hero có ảnh"): Ảnh phẳng, Điện thoại 3D, Laptop 3D, Ảnh nổi 3D, Vòng quỹ đạo, Khối cầu biến dạng, Sóng hạt. Với điện thoại / laptop, *Ảnh chính* hiển thị trên màn hình thiết bị.
+- *Chuyển động hình* (chỉ "Hero có ảnh"): Mặc định, Lơ lửng, Nghiêng theo chuột, Xoay vòng, Đung đưa, Xoay theo cuộn trang, Phóng dần vào, Đứng yên. Dùng chung cho ảnh phẳng và cảnh 3D.
+- *Hiệu ứng chữ*: Hiện dần, Chữ hiện từng từ, Màn che mở ra, Không hiệu ứng.
+
+Chọn ở đâu: trang tự do → sửa khối hero; template → sửa khối hero của template (mọi trang theo đó); trang dùng template → ngay trong khối hero ở màn *Hình & chữ*, chọn "Theo template" hoặc "Chọn riêng cho trang này" (lưu ở `templateContent[khối].style`, có trong file xuất/nhập). Cảnh 3D lấy màu nhấn của thương hiệu, dừng vẽ khi ra khỏi màn hình, đứng yên khi bật "giảm chuyển động". Khối lưu theo kiểu cũ (hiệu ứng zoom/float/tilt/parallax) được tự chuyển sang chuyển động tương ứng.
+
+Mã nguồn: danh sách ở `src/site/sections/hero-visuals.ts`, `hero-motions.ts`, `hero-animations.ts`; khối chọn trong admin `src/app/admin/appearance/HeroStyleEditor.tsx`; cảnh 3D `src/components/three/HeroScene.tsx` (thêm cảnh: một dòng trong danh sách + một component trong `SCENES`); CSS ở mục "Hiệu ứng hero" và "Chuyển động hình hero" trong `globals.css`.
 
 **Đổi thương hiệu.** Trong Giao diện → Thương hiệu → "Đổi thương hiệu":
 - *Tải file JSON*: xuất thương hiệu chung, tất cả landing page (kèm thương hiệu riêng), template, ảnh đang dùng (nhúng base64) và sản phẩm. File v1/v2 cũ vẫn nhập được.

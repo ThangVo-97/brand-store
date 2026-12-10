@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin-guard";
-import { getDef, isSectionType, sectionSchema, type SectionData } from "@/site/sections/library";
+import { getDef, isSectionType, sectionSchema, styleOverrideSchema, type SectionData } from "@/site/sections/library";
 import { objectSchema } from "@/site/sections/fields";
 import { getPage, getTemplateSlots, resolvePageSections, type TemplateContent } from "@/site/site";
 import { Prisma } from "@/generated/prisma/client";
@@ -215,13 +215,23 @@ export async function savePageContentAction(pageId: string, payload: unknown): P
   const errors: Record<string, string> = {};
   for (const slot of slots) {
     const v = input[slot.id];
-    if (!v) continue; // chưa điền → dùng nội dung mẫu
-    const schema = objectSchema(getDef(slot.type).fields);
-    const vi = schema.safeParse(v.vi);
-    const en = schema.safeParse(v.en);
-    if (!vi.success) Object.assign(errors, zodErrors(vi.error, `${slot.id}.vi.`));
-    if (!en.success) Object.assign(errors, zodErrors(en.error, `${slot.id}.en.`));
-    if (vi.success && en.success) out[slot.id] = { vi: vi.data as Record<string, unknown>, en: en.data as Record<string, unknown> };
+    if (!v) continue; // chưa điền → dùng nội dung mẫu, animation của template
+    const entry: TemplateContent[string] = {};
+    if (v.vi !== undefined || v.en !== undefined) {
+      const schema = objectSchema(getDef(slot.type).fields);
+      const vi = schema.safeParse(v.vi);
+      const en = schema.safeParse(v.en);
+      if (!vi.success) Object.assign(errors, zodErrors(vi.error, `${slot.id}.vi.`));
+      if (!en.success) Object.assign(errors, zodErrors(en.error, `${slot.id}.en.`));
+      if (vi.success && en.success) Object.assign(entry, { vi: vi.data as Record<string, unknown>, en: en.data as Record<string, unknown> });
+    }
+    if (v.style !== undefined) {
+      // Animation riêng của trang cho khối hero
+      const style = styleOverrideSchema(slot.type).safeParse(v.style);
+      if (!style.success) Object.assign(errors, zodErrors(style.error, `${slot.id}.style.`));
+      else entry.style = Object.fromEntries(Object.entries(style.data).filter(([, x]) => typeof x === "string")) as Record<string, string>;
+    }
+    if (Object.keys(entry).length) out[slot.id] = entry;
   }
   if (Object.keys(errors).length) return { errors, message: "Còn ô chưa hợp lệ, xem các chỗ báo đỏ (kiểm tra cả hai ngôn ngữ)." };
   await prisma.landingPage.update({ where: { id: pageId }, data: { templateContent: out as Prisma.InputJsonObject } });

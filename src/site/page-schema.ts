@@ -19,8 +19,11 @@ export const pageMetaSchema = z.object({
 });
 
 export type PageMeta = z.infer<typeof pageMetaSchema>;
-/** Nội dung trang theo template: { [khoá khối]: { vi, en } } */
-export type TemplateContentData = Record<string, { vi: Record<string, unknown>; en: Record<string, unknown> }>;
+/**
+ * Nội dung trang theo template: { [khoá khối]: { vi?, en?, style? } }
+ * vi/en không có → dùng nội dung mẫu; style = animation riêng của khối hero (không có → theo template).
+ */
+export type TemplateContentData = Record<string, { vi?: Record<string, unknown>; en?: Record<string, unknown>; style?: Record<string, string> }>;
 
 /**
  * Một trang trong file xuất/nhập. Trang tự do có `sections`; trang theo template có `template`

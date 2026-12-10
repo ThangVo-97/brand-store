@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { brandSchema, type BrandSettings } from "./brand-schema";
-import { getDef, isSectionType, sectionSchema, type SectionData } from "./sections/library";
+import { getDef, isSectionType, sectionSchema, styleOverrideSchema, type SectionData } from "./sections/library";
 import { objectSchema } from "./sections/fields";
 import { pageMetaSchema, type MediaData, type PageData, type TemplateData } from "./page-schema";
 import { pageBrandSchema } from "./page-brand";
@@ -105,15 +105,24 @@ export function parseSiteFile(raw: unknown): Parsed {
         if (!templateKeys.has(extra.template)) return { ok: false, error: `${where}: template "${extra.template}" không có trong file` };
         page.template = extra.template;
         const content: PageData["templateContent"] = {};
-        const raw = (extra.templateContent && typeof extra.templateContent === "object" ? extra.templateContent : {}) as Record<string, { vi?: unknown; en?: unknown }>;
+        const raw = (extra.templateContent && typeof extra.templateContent === "object" ? extra.templateContent : {}) as Record<string, { vi?: unknown; en?: unknown; style?: unknown }>;
         for (const [slotKey, v] of Object.entries(raw)) {
           const type = slotTypes.get(slotKey);
           if (!type) continue; // khối đã bị xoá khỏi template → bỏ qua
-          const schema = objectSchema(getDef(type).fields);
-          const vi = schema.safeParse(v?.vi);
-          const en = schema.safeParse(v?.en);
-          if (!vi.success || !en.success) return { ok: false, error: `${where}, nội dung khối ${type}: ${issueText((vi.success ? en : vi).error!)}` };
-          content[slotKey] = { vi: vi.data as Record<string, unknown>, en: en.data as Record<string, unknown> };
+          const entry: NonNullable<PageData["templateContent"]>[string] = {};
+          if (v?.vi !== undefined || v?.en !== undefined) {
+            const schema = objectSchema(getDef(type).fields);
+            const vi = schema.safeParse(v?.vi);
+            const en = schema.safeParse(v?.en);
+            if (!vi.success || !en.success) return { ok: false, error: `${where}, nội dung khối ${type}: ${issueText((vi.success ? en : vi).error!)}` };
+            Object.assign(entry, { vi: vi.data as Record<string, unknown>, en: en.data as Record<string, unknown> });
+          }
+          if (v?.style !== undefined) {
+            const st = styleOverrideSchema(type).safeParse(v.style);
+            if (!st.success) return { ok: false, error: `${where}, animation khối ${type}: ${issueText(st.error)}` };
+            entry.style = Object.fromEntries(Object.entries(st.data).filter(([, x]) => typeof x === "string")) as Record<string, string>;
+          }
+          content[slotKey] = entry;
         }
         page.templateContent = content;
       }

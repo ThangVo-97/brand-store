@@ -7,6 +7,7 @@ import { getDef, type SectionData, type SectionType } from "@/site/sections/libr
 import { saveSectionAction, type FormResult } from "../../../../actions";
 import { saveSlotAction } from "../../../../template-actions";
 import { Notice } from "../../../../ui";
+import { HeroStyleEditor } from "../../../../HeroStyleEditor";
 
 type State = Pick<SectionData, "anchor" | "navLabelVi" | "navLabelEn" | "content">;
 
@@ -17,6 +18,8 @@ type State = Pick<SectionData, "anchor" | "navLabelVi" | "navLabelEn" | "content
 export function SectionEditor({ id, type, enabled, initial, pagePath, isHome, backHref, target = "section" }: { id: string; type: SectionType; enabled: boolean; initial: State; pagePath: string | null; isHome: boolean; /** Lưu thành công → quay về danh sách khối */ backHref: string; target?: "section" | "slot" }) {
   const def = getDef(type);
   const router = useRouter();
+  /** Ô cài đặt thường (nền, bố cục…); các ô animation của hero hiện trong khối HeroStyleEditor */
+  const plainSettings = def.settings.filter((f) => !(def.styleKeys ?? []).includes(f.key));
   const [state, setState] = useState<State>(initial);
   const [lang, setLang] = useState<"vi" | "en">("vi");
   const [result, setResult] = useState<FormResult>();
@@ -70,11 +73,21 @@ export function SectionEditor({ id, type, enabled, initial, pagePath, isHome, ba
       {def.settings.length > 0 && (
         <section className={card}>
           <h3 className="text-xs uppercase tracking-[0.2em] text-smoke">Cài đặt (chung cho hai ngôn ngữ)</h3>
-          <div className="grid gap-5 md:grid-cols-3">
-            {def.settings.map((f) => (
-              <FieldInput key={f.key} field={f} value={state.content.settings[f.key]} onChange={setField("settings", f.key)} path={`content.settings.${f.key}`} errors={errors} />
-            ))}
-          </div>
+          {plainSettings.length > 0 && (
+            <div className="grid gap-5 md:grid-cols-3">
+              {plainSettings.map((f) => (
+                <FieldInput key={f.key} field={f} value={state.content.settings[f.key]} onChange={setField("settings", f.key)} path={`content.settings.${f.key}`} errors={errors} />
+              ))}
+            </div>
+          )}
+          {/* Hero: hình bên phải + chuyển động + hiệu ứng chữ gộp thành một khối */}
+          <HeroStyleEditor
+            id="hero-style"
+            type={type}
+            value={state.content.settings as Record<string, string>}
+            onChange={(key, v) => setField("settings", key)(() => v)}
+            imageId={typeof state.content.vi.image === "string" ? state.content.vi.image : ""}
+          />
         </section>
       )}
 

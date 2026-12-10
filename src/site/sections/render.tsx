@@ -14,6 +14,9 @@ import { getDef, type SectionType } from "./library";
 import { withImageFallback } from "./fields";
 import type { HeroAnimationValue } from "./hero-animations";
 import { HeroMotion } from "@/components/hero/HeroMotion";
+import LazyHeroScene from "@/components/three/LazyHeroScene";
+import type { HeroVisualValue } from "./hero-visuals";
+import type { HeroMotionValue } from "./hero-motions";
 import { Fragment, type CSSProperties } from "react";
 
 /**
@@ -283,9 +286,20 @@ function Heading({ eyebrow, title, k, center = false, sub }: { eyebrow?: string;
 }
 
 type HeroImageC = { eyebrow: string; title: string; highlight: string; text: string; image: string; primaryLabel: string; primaryHref: string; secondaryLabel: string; secondaryHref: string };
-function HeroImage({ c, s, id }: Props<HeroImageC, HeroSettings & { tone: Tone; layout: "right" | "left" | "background" }>) {
+function HeroImage({ c, s, id }: Props<HeroImageC, HeroSettings & { tone: Tone; layout: "right" | "left" | "background"; visual: HeroVisualValue; motion: HeroMotionValue }>) {
   const k = tone(s.tone);
   const bg = s.layout === "background";
+  /** Chuyển động bằng CSS chỉ cho ảnh phẳng; cảnh 3D tự chuyển động */
+  const imageMotion = s.visual === "image" ? s.motion : undefined;
+  /** Ảnh phẳng hoặc cảnh 3D (thư viện: ./hero-visuals.ts) */
+  const visual = (cls: string, contain: boolean) =>
+    s.visual === "image" ? (
+      <Img id={c.image} alt={c.title} contain={contain} eager className={`ha-img ${cls}`} />
+    ) : (
+      <div role="img" aria-label={c.title} data-visual={s.visual} data-motion={s.motion} className={cls}>
+        <LazyHeroScene scene={s.visual} motion={s.motion} imageId={c.image} className="h-full w-full" />
+      </div>
+    );
   const heading = (
     <>
       {c.eyebrow && <p className={`${k.eyebrow} ha-item`} style={d(0)}>{c.eyebrow}</p>}
@@ -296,10 +310,10 @@ function HeroImage({ c, s, id }: Props<HeroImageC, HeroSettings & { tone: Tone; 
   );
   if (bg) {
     return (
-      <HeroMotion animation={s.animation} id={id} className="relative isolate flex min-h-[640px] items-end overflow-hidden md:min-h-[760px]">
+      <HeroMotion animation={s.animation} motion={imageMotion} id={id} className="relative isolate flex min-h-[640px] items-end overflow-hidden md:min-h-[760px]">
         <div className="ha-media ha-bg absolute inset-0 -z-20">
           <div className="ha-frame h-full w-full">
-            <Img id={c.image} alt={c.title} eager className="ha-img h-full w-full" />
+            {visual("h-full w-full", false)}
           </div>
         </div>
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/60 to-transparent" />
@@ -308,12 +322,12 @@ function HeroImage({ c, s, id }: Props<HeroImageC, HeroSettings & { tone: Tone; 
     );
   }
   return (
-    <HeroMotion animation={s.animation} id={id} className={`overflow-hidden ${k.section}`}>
+    <HeroMotion animation={s.animation} motion={imageMotion} id={id} className={`overflow-hidden ${k.section}`}>
       <div className={`container-x flex flex-wrap items-center gap-14 pb-24 pt-16 md:pt-24 ${s.layout === "left" ? "flex-row-reverse" : ""}`}>
         <div className="ha-copy flex min-w-0 flex-[1_1_440px] flex-col gap-6">{heading}</div>
         <div className="ha-media min-w-0 flex-[1_1_440px]" style={d(1.5)}>
           <div className="ha-frame relative isolate">
-            <Img id={c.image} alt={c.title} contain eager className="ha-img aspect-[4/3] w-full" />
+            {visual(s.visual === "image" ? "aspect-[4/3] w-full" : "aspect-[4/3] min-h-[340px] w-full", true)}
           </div>
         </div>
       </div>

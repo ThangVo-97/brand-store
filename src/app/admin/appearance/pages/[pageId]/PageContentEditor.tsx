@@ -6,17 +6,24 @@ import { clean, FieldInput, type Value } from "../../FieldInput";
 import { savePageContentAction } from "../../template-actions";
 import type { FormResult } from "../../actions";
 import { Notice } from "../../ui";
+import { HeroStyleEditor, styleFields } from "../../HeroStyleEditor";
+import type { TemplateContentData } from "@/site/page-schema";
 
-type Slot = { id: string; type: SectionType; enabled: boolean; anchor: string; defaults: { vi: Value; en: Value } };
+type Style = Record<string, string>;
+/** templateStyle = animation của template cho khối này (hero) */
+type Slot = { id: string; type: SectionType; enabled: boolean; anchor: string; defaults: { vi: Value; en: Value }; templateStyle: Style };
 type Content = Record<string, { vi: Value; en: Value }>;
 
 /**
  * Sửa hình & chữ của một trang dùng template: mọi khối trên một form.
  * Khối chưa sửa giữ "nội dung mẫu" của template (template đổi nội dung mẫu thì trang đổi theo).
  */
-export function PageContentEditor({ pageId, slots, initial }: { pageId: string; slots: Slot[]; initial: Content }) {
-  const [content, setContent] = useState<Content>(() => Object.fromEntries(slots.map((s) => [s.id, initial[s.id] ?? structuredClone(s.defaults)])));
-  const [custom, setCustom] = useState<Set<string>>(() => new Set(Object.keys(initial).filter((k) => slots.some((s) => s.id === k))));
+export function PageContentEditor({ pageId, slots, initial }: { pageId: string; slots: Slot[]; initial: TemplateContentData }) {
+  const own = (id: string) => (initial[id]?.vi && initial[id]?.en ? { vi: initial[id].vi as Value, en: initial[id].en as Value } : null);
+  const [content, setContent] = useState<Content>(() => Object.fromEntries(slots.map((s) => [s.id, own(s.id) ?? structuredClone(s.defaults)])));
+  const [custom, setCustom] = useState<Set<string>>(() => new Set(slots.filter((s) => own(s.id)).map((s) => s.id)));
+  /** Animation riêng của trang cho khối hero; null = theo template */
+  const [styles, setStyles] = useState<Record<string, Style | null>>(() => Object.fromEntries(slots.map((s) => [s.id, initial[s.id]?.style ?? null])));
   const [lang, setLang] = useState<"vi" | "en">("vi");
   const [result, setResult] = useState<FormResult>();
   const [pending, start] = useTransition();
@@ -37,11 +44,16 @@ export function PageContentEditor({ pageId, slots, initial }: { pageId: string; 
   const hasError = (l: string) => Object.keys(errors ?? {}).some((k) => k.split(".")[1] === l);
 
   function save() {
-    const payload: Content = {};
+    const payload: TemplateContentData = {};
     for (const slot of slots) {
-      if (!custom.has(slot.id)) continue;
-      const fields = getDef(slot.type).fields;
-      payload[slot.id] = { vi: clean(fields, content[slot.id].vi), en: clean(fields, content[slot.id].en) };
+      const entry: TemplateContentData[string] = {};
+      if (custom.has(slot.id)) {
+        const fields = getDef(slot.type).fields;
+        Object.assign(entry, { vi: clean(fields, content[slot.id].vi), en: clean(fields, content[slot.id].en) });
+      }
+      const st = styles[slot.id];
+      if (st) entry.style = st;
+      if (Object.keys(entry).length) payload[slot.id] = entry;
     }
     start(async () => {
       const r = await savePageContentAction(pageId, payload);
@@ -88,6 +100,7 @@ export function PageContentEditor({ pageId, slots, initial }: { pageId: string; 
                 ) : (
                   <span className="border border-ivory/20 px-1.5 text-[11px] text-smoke">đang dùng nội dung mẫu</span>
                 )}
+                {styles[slot.id] && <span className="border border-accent-light/40 px-1.5 text-[11px] text-accent-light">animation riêng</span>}
               </h3>
               {custom.has(slot.id) && (
                 <button type="button" onClick={() => confirm("Bỏ nội dung riêng của khối này, dùng lại nội dung mẫu của template?") && reset(slot)} className="text-xs text-smoke hover:text-accent-light">
@@ -95,6 +108,20 @@ export function PageContentEditor({ pageId, slots, initial }: { pageId: string; 
                 </button>
               )}
             </div>
+            {styleFields(slot.type).length > 0 && (
+              <HeroStyleEditor
+                id={`style-${slot.id}`}
+                type={slot.type}
+                value={styles[slot.id] ?? slot.templateStyle}
+                onChange={(key, v) => setStyles((m) => ({ ...m, [slot.id]: { ...(m[slot.id] ?? slot.templateStyle), [key]: v } }))}
+                imageId={typeof content[slot.id].vi.image === "string" ? (content[slot.id].vi.image as string) : ""}
+                inherit={{
+                  on: styles[slot.id] === null,
+                  set: (on) => setStyles((m) => ({ ...m, [slot.id]: on ? null : { ...slot.templateStyle } })),
+                  templateValue: slot.templateStyle,
+                }}
+              />
+            )}
             <div key={lang} className="flex flex-col gap-5">
               {def.fields.map((f) => (
                 <FieldInput

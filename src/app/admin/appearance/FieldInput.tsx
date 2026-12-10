@@ -2,7 +2,6 @@
 
 import { emptyObject, type Field } from "@/site/sections/fields";
 import { ImageField } from "./ImageField";
-import { HeroAnimationPicker } from "./HeroAnimationPicker";
 
 /** Form sinh từ khai báo ô nhập của khối (dùng cho sửa khối, sửa template, sửa nội dung trang) */
 export type Value = Record<string, unknown>;
@@ -79,8 +78,6 @@ export function FieldInput({ field, value, onChange: update, path, errors }: { f
         </div>
       );
     case "select":
-      if (field.picker === "heroAnimation")
-        return <HeroAnimationPicker id={id} label={field.label} options={field.options} value={(value as string) ?? ""} onChange={onChange} />;
       return (
         <div className="flex flex-col gap-1.5">
           {label}

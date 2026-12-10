@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { objectSchema, type Field } from "./fields";
 import { heroAnimationOptions } from "./hero-animations";
+import { heroMotionOptions, LEGACY_IMAGE_EFFECTS } from "./hero-motions";
+import { heroVisualOptions } from "./hero-visuals";
 
 /**
  * THƯ VIỆN KHỐI
@@ -19,6 +21,13 @@ export type SectionDef = {
   fields: Field[];
   defaultAnchor?: string;
   defaults: { settings: Record<string, unknown>; vi: Record<string, unknown>; en: Record<string, unknown> };
+  /**
+   * Animation của hero: các ô cài đặt (select) gộp thành MỘT khối "Animation" trong admin (HeroStyleEditor),
+   * và trang dùng template được chọn riêng ngay trong khối hero ở màn Hình & chữ.
+   */
+  styleKeys?: string[];
+  /** Nâng cấp cài đặt lưu theo kiểu cũ trước khi kiểm tra (dữ liệu trong DB, file nhập) */
+  upgradeSettings?: (settings: Record<string, unknown>) => Record<string, unknown>;
 };
 
 const tone: Field = {
@@ -54,7 +63,7 @@ const columns: Field = {
   ],
 };
 /** Thư viện hiệu ứng – chỉ dùng cho khối hero */
-const heroAnimation = (withImage: boolean): Field => ({ kind: "select", key: "animation", label: "Hiệu ứng", picker: "heroAnimation", options: heroAnimationOptions({ withImage }) });
+const heroAnimation: Field = { kind: "select", key: "animation", label: "Hiệu ứng chữ", options: heroAnimationOptions() };
 const buttons: Field[] = [
   { kind: "text", key: "primaryLabel", label: "Nút chính – chữ", max: 40, optional: true },
   { kind: "href", key: "primaryHref", label: "Nút chính – link", optional: true },
@@ -66,7 +75,8 @@ export const SECTION_LIBRARY = {
   hero: {
     label: "Hero 3D (nước hoa)",
     description: "Màn hình đầu trang: tiêu đề lớn, đoạn giới thiệu, 2 nút và chai 3D lơ lửng lấy từ sản phẩm trong kho.",
-    settings: [heroAnimation(false)],
+    settings: [heroAnimation],
+    styleKeys: ["animation"],
     fields: [
       eyebrow,
       { kind: "text", key: "titleA", label: "Tiêu đề – phần thường", max: 120 },
@@ -243,7 +253,7 @@ export const SECTION_LIBRARY = {
   },
   heroImage: {
     label: "Hero có ảnh",
-    description: "Màn hình đầu trang với ảnh sản phẩm: tiêu đề lớn, đoạn giới thiệu, 2 nút. Ảnh đặt bên phải, bên trái hoặc làm nền.",
+    description: "Màn hình đầu trang: tiêu đề lớn, đoạn giới thiệu, 2 nút. Bên cạnh là ảnh phẳng hoặc một cảnh 3D (điện thoại, laptop, ảnh nổi, khối cầu…). Đặt bên phải, bên trái hoặc làm nền.",
     settings: [
       tone,
       {
@@ -256,19 +266,27 @@ export const SECTION_LIBRARY = {
           { value: "background", label: "Ảnh làm nền (chữ đè lên)" },
         ],
       },
-      heroAnimation(true),
+      { kind: "select", key: "visual", label: "Hình bên phải", options: heroVisualOptions() },
+      { kind: "select", key: "motion", label: "Chuyển động hình", options: heroMotionOptions() },
+      heroAnimation,
     ],
+    styleKeys: ["visual", "motion", "animation"],
+    // "Hiệu ứng" cũ có cả chuyển động ảnh (zoom/float/tilt/parallax) → chuyển sang "Chuyển động hình"
+    upgradeSettings: (st) => {
+      const legacy = LEGACY_IMAGE_EFFECTS[st.animation as string];
+      return legacy ? { ...st, animation: "rise", motion: st.motion ?? legacy } : st;
+    },
     fields: [
       eyebrow,
       title,
       { kind: "text", key: "highlight", label: "Phần tiêu đề in nghiêng màu nhấn", max: 120, optional: true },
       { kind: "text", key: "text", label: "Đoạn giới thiệu", max: 500, multiline: true, optional: true },
-      { kind: "image", key: "image", label: "Ảnh chính", hint: "Nên dùng ảnh rộng ≥ 1600px, nền trong (PNG/WEBP) nếu là ảnh sản phẩm" },
+      { kind: "image", key: "image", label: "Ảnh chính", hint: "Nên dùng ảnh rộng ≥ 1600px, nền trong (PNG/WEBP) nếu là ảnh sản phẩm. Với Điện thoại / Laptop 3D: ảnh hiển thị trên màn hình" },
       ...buttons,
     ],
     defaultAnchor: "top",
     defaults: {
-      settings: { tone: "dark", layout: "right", animation: "rise" },
+      settings: { tone: "dark", layout: "right", visual: "image", motion: "auto", animation: "rise" },
       vi: { eyebrow: "Ra mắt", title: "Tên sản phẩm", highlight: "thế hệ mới", text: "Một câu giới thiệu ngắn về sản phẩm.", image: "", primaryLabel: "Mua ngay", primaryHref: "#products", secondaryLabel: "Xem thông số", secondaryHref: "#specs" },
       en: { eyebrow: "New", title: "Product name", highlight: "next generation", text: "A short line about the product.", image: "", primaryLabel: "Buy now", primaryHref: "#products", secondaryLabel: "See specs", secondaryHref: "#specs" },
     },
@@ -463,8 +481,28 @@ export function sectionSchema(type: SectionType) {
     anchor: anchorSchema,
     navLabelVi: navLabel,
     navLabelEn: navLabel,
-    content: z.object({ settings: objectSchema(def.settings), vi: locale, en: locale }),
+    content: z.object({
+      settings: def.upgradeSettings
+        ? z.preprocess((v) => (v && typeof v === "object" ? def.upgradeSettings!(v as Record<string, unknown>) : v), objectSchema(def.settings))
+        : objectSchema(def.settings),
+      vi: locale,
+      en: locale,
+    }),
   });
+}
+
+/**
+ * Animation riêng của một trang dùng template (ghi đè cài đặt của template).
+ * Mọi ô đều không bắt buộc: ô không có → dùng lựa chọn của template.
+ */
+export function styleOverrideSchema(type: SectionType) {
+  const def = getDef(type);
+  const keys = def.styleKeys ?? [];
+  return z.object(
+    Object.fromEntries(
+      def.settings.filter((f) => f.kind === "select" && keys.includes(f.key)).map((f) => [f.key, z.enum((f as Extract<Field, { kind: "select" }>).options.map((o) => o.value) as [string, ...string[]]).optional()]),
+    ),
+  );
 }
 
 export type SectionData = {
