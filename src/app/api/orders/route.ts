@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ code: order.code });
   } catch (err) {
     if (err instanceof OrderError) {
-      return NextResponse.json({ error: err.code, detail: err.detail }, { status: 409 });
+      return NextResponse.json({ error: err.code, detail: err.detail }, { status: err.code === "store_not_found" ? 400 : 409 });
     }
     console.error("[orders] create failed", err);
     return NextResponse.json({ error: "server" }, { status: 500 });

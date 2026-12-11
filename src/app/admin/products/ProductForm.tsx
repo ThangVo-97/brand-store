@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { BottleIllustration } from "@/components/BottleIllustration";
-import { MOODS, SHAPES, slugify, type ProductInput } from "@/lib/product-schema";
+import { ProductPhoto } from "@/components/ProductPhoto";
+import { ImageField } from "../appearance/ImageField";
+import { MOODS, slugify, type ProductInput } from "@/lib/product-schema";
 import { formatVnd } from "@/lib/format";
 import { deleteProductAction, saveProductAction, type ProductFormResult } from "../actions";
 
@@ -16,6 +17,7 @@ export const EMPTY_PRODUCT: State = {
   shape: "RECT",
   mood: "WARM",
   tint: "#C8873A",
+  imageId: "",
   active: true,
   notes: { vi: "", en: "" },
   tagline: { vi: "", en: "" },
@@ -29,7 +31,12 @@ const LANGS = [
   { key: "en", label: "English" },
 ] as const;
 
-export function ProductForm({ id, initial }: { id: string | null; initial: State }) {
+/** Cửa hàng chứa sản phẩm: loại hàng (form nước hoa / snack), đơn vị, link gốc */
+export type ProductStore = { catalog: "PERFUME" | "SNACK"; unit: string; base: string; wordmark: string };
+
+export function ProductForm({ id, initial, store }: { id: string | null; initial: State; store: ProductStore }) {
+  const snack = store.catalog === "SNACK";
+  const sizeWord = snack ? "Khối lượng" : "Dung tích";
   const router = useRouter();
   const [p, setP] = useState<State>(initial);
   const [slugTouched, setSlugTouched] = useState(Boolean(id));
@@ -94,22 +101,20 @@ export function ProductForm({ id, initial }: { id: string | null; initial: State
             <div className="flex flex-col gap-1.5">
               <label htmlFor="slug" className="text-xs text-smoke">Slug (đường dẫn)</label>
               <input id="slug" value={p.slug} onChange={(e) => { setSlugTouched(true); set("slug", e.target.value); }} className={cls("slug", "font-mono text-sm")} />
-              {errText("slug") || <span className="text-xs text-ash">/vi/products/{p.slug || "…"}{id && " · đổi slug sẽ làm hỏng link cũ đã chia sẻ"}</span>}
+              {errText("slug") || <span className="text-xs text-ash">{store.base}/products/{p.slug || "…"}{id && " · đổi slug sẽ làm hỏng link cũ đã chia sẻ"}</span>}
             </div>
+            {!snack && (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="mood" className="text-xs text-smoke">Tâm trạng (khối Gợi ý theo tâm trạng)</label>
+                  <select id="mood" value={p.mood} onChange={(e) => set("mood", e.target.value as State["mood"])} className={cls("mood", "bg-ink")}>
+                    {MOODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                  </select>
+                </div>
+              </>
+            )}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="shape" className="text-xs text-smoke">Dáng chai (3D + hình minh hoạ)</label>
-              <select id="shape" value={p.shape} onChange={(e) => set("shape", e.target.value as State["shape"])} className={cls("shape", "bg-ink")}>
-                {SHAPES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="mood" className="text-xs text-smoke">Tâm trạng (khối Gợi ý theo tâm trạng)</label>
-              <select id="mood" value={p.mood} onChange={(e) => set("mood", e.target.value as State["mood"])} className={cls("mood", "bg-ink")}>
-                {MOODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="tint" className="text-xs text-smoke">Màu sản phẩm</label>
+              <label htmlFor="tint" className="text-xs text-smoke">{snack ? "Màu vị (nền hero, thẻ vị)" : "Màu sản phẩm (nền, viền)"}</label>
               <div className="flex items-center gap-3">
                 <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(p.tint) ? p.tint : "#000000"} onChange={(e) => set("tint", e.target.value)} className="h-11 w-14 shrink-0 cursor-pointer border border-ivory/20 bg-transparent" aria-label="Chọn màu" />
                 <input id="tint" value={p.tint} onChange={(e) => set("tint", e.target.value)} className={cls("tint", "font-mono text-sm")} />
@@ -122,20 +127,24 @@ export function ProductForm({ id, initial }: { id: string | null; initial: State
             </label>
           </div>
           <div className="flex w-40 flex-col items-center gap-2">
-            <BottleIllustration shape={p.shape} tint={/^#[0-9a-fA-F]{6}$/.test(p.tint) ? p.tint : "#888888"} name={p.name || "Tên"} className="h-52 w-36" />
+            <ProductPhoto imageId={p.imageId} name={p.name || "Sản phẩm"} className="h-52 w-36 border border-ivory/10" />
             <span className="text-xs text-ash">Xem trước</span>
           </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-smoke">{snack ? "Ảnh sản phẩm (gói / khoai)" : "Ảnh sản phẩm (chai)"}</span>
+          <ImageField id="imageId" value={p.imageId} onChange={(v) => set("imageId", v)} error={err("imageId")} placeholderHint="Ảnh chụp thật của sản phẩm, nên dùng ảnh dọc hoặc vuông, nền sạch. Chưa có ảnh thì web hiện khung “Chưa có ảnh”." />
         </div>
       </section>
 
       <section className={card}>
-        <h2 className={h2}>Dung tích, giá & tồn kho</h2>
+        <h2 className={h2}>{sizeWord}, giá & tồn kho</h2>
         {errText("variants")}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="text-xs text-smoke">
               <tr>
-                <th className="pb-2 font-normal">Dung tích (ml)</th>
+                <th className="pb-2 font-normal">{sizeWord} ({store.unit})</th>
                 <th className="pb-2 font-normal">Giá (VNĐ)</th>
                 <th className="pb-2 font-normal">Tồn kho</th>
                 <th className="pb-2 font-normal">SKU</th>
@@ -146,7 +155,7 @@ export function ProductForm({ id, initial }: { id: string | null; initial: State
               {p.variants.map((v, i) => (
                 <tr key={v.id ?? `new-${i}`} className="align-top">
                   <td className="py-1.5 pr-3">
-                    <input type="number" min={1} value={v.sizeMl} onChange={(e) => setVariant(i, { sizeMl: Number(e.target.value) })} className={cls(`variants.${i}.sizeMl`, "w-28")} aria-label="Dung tích" />
+                    <input type="number" min={1} value={v.sizeMl} onChange={(e) => setVariant(i, { sizeMl: Number(e.target.value) })} className={cls(`variants.${i}.sizeMl`, "w-28")} aria-label={sizeWord} />
                     {errText(`variants.${i}.sizeMl`)}
                   </td>
                   <td className="py-1.5 pr-3">
@@ -175,20 +184,22 @@ export function ProductForm({ id, initial }: { id: string | null; initial: State
             onClick={() => set("variants", [...p.variants, { sizeMl: Math.max(0, ...p.variants.map((v) => v.sizeMl)) + 50, price: 0, stock: 0 }])}
             className="btn-ghost min-h-10 w-fit px-4 text-xs"
           >
-            + Thêm dung tích
+            + Thêm {sizeWord.toLowerCase()}
           </button>
         )}
-        <p className="text-xs text-ash">Dung tích đã có đơn hàng không xoá được, hãy để tồn kho 0. Nếu có đơn mới trong lúc bạn sửa tồn kho, hệ thống sẽ báo để tránh ghi đè.</p>
+        <p className="text-xs text-ash">{sizeWord} đã có đơn hàng không xoá được, hãy để tồn kho 0. Nếu có đơn mới trong lúc bạn sửa tồn kho, hệ thống sẽ báo để tránh ghi đè.</p>
       </section>
 
       <section className={card}>
         <h2 className={h2}>Nội dung</h2>
         {localized("tagline", "Câu giới thiệu ngắn", false, "Hiện dưới tên trên trang sản phẩm")}
-        {localized("notes", "Nốt hương chính", false, "Ví dụ: Trầm hương · Hổ phách · Khói gỗ")}
+        {snack
+          ? localized("notes", "Hương vị chính", false, "Ví dụ: Ớt · Tỏi · Chanh. Hiện trên thẻ vị và kệ")
+          : localized("notes", "Nốt hương chính", false, "Ví dụ: Trầm hương · Hổ phách · Khói gỗ")}
         {localized("description", "Mô tả", true)}
       </section>
 
-      <section className={card}>
+      {!snack && <section className={card}>
         <h2 className={h2}>Tháp hương (để trống cả ba tầng thì trang sản phẩm ẩn phần này)</h2>
         {(["top", "heart", "base"] as const).map((tier) => (
           <div key={tier} className="grid gap-4 md:grid-cols-2">
@@ -204,7 +215,7 @@ export function ProductForm({ id, initial }: { id: string | null; initial: State
             })}
           </div>
         ))}
-      </section>
+      </section>}
 
       <div className="sticky bottom-0 flex flex-wrap items-center gap-4 border-t border-ivory/10 bg-ink py-4">
         <button type="button" onClick={save} disabled={pending} className="btn-primary">{pending ? "Đang lưu…" : id ? "Lưu sản phẩm" : "Tạo sản phẩm"}</button>

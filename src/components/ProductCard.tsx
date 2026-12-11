@@ -1,22 +1,14 @@
-import Link from "next/link";
+import { FlyLink } from "./FlyLink";
 import type { Locale } from "@/lib/i18n/config";
 import type { ProductView } from "@/lib/products";
 import { formatVnd } from "@/lib/format";
-import { BottleIllustration } from "./BottleIllustration";
+import { ProductPhoto } from "./ProductPhoto";
 
-export function ProductCard({ product, locale, fromLabel }: { product: ProductView; locale: Locale; fromLabel: string }) {
+export function ProductCard({ product, locale, base, fromLabel }: { product: ProductView; locale: Locale; base: string; fromLabel: string }) {
   return (
-    <Link href={`/${locale}/products/${product.slug}`} className="group flex flex-col gap-5 text-ivory hover:text-ivory">
-      <div
-        className="flex h-[360px] items-center justify-center transition-colors duration-500 [perspective:900px]"
-        style={{ background: `radial-gradient(ellipse at 50% 35%, ${product.tint}33 0%, #1A1612 65%)` }}
-      >
-        <BottleIllustration
-          shape={product.shape}
-          tint={product.tint}
-          name={product.name}
-          className="h-[270px] w-[180px] transition-transform duration-[900ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:[transform:translateY(-14px)_rotateY(16deg)_scale(1.04)]"
-        />
+    <FlyLink slug={product.slug} href={`${base}/products/${product.slug}`} className="group flex flex-col gap-5 text-ivory hover:text-ivory">
+      <div className="h-[360px] overflow-hidden bg-ink-3">
+        <ProductPhoto imageId={product.imageId} name={product.name} className="h-full w-full transition-transform duration-[900ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-[1.06]" />
       </div>
       <div className="flex flex-col gap-1.5">
         <h3 className="font-display text-[28px] font-medium">{product.name}</h3>
@@ -25,6 +17,6 @@ export function ProductCard({ product, locale, fromLabel }: { product: ProductVi
           {fromLabel} {formatVnd(product.minPrice, locale)}
         </p>
       </div>
-    </Link>
+    </FlyLink>
   );
 }

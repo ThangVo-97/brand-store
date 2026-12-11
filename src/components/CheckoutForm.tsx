@@ -9,6 +9,7 @@ import { useCart } from "@/lib/cart-store";
 import { customerSchema, type CustomerField } from "@/lib/validation";
 import { formatVnd } from "@/lib/format";
 import { OrderTotals } from "./OrderSummary";
+import { useBrand } from "@/site/BrandProvider";
 import { useHydrated } from "./useHydrated";
 
 type Method = "COD" | "BANK_TRANSFER" | "VNPAY";
@@ -27,6 +28,7 @@ export function CheckoutForm({
   const ready = useHydrated();
   const router = useRouter();
   const { lines, clear } = useCart();
+  const { base, storeId, unit } = useBrand();
   const [method, setMethod] = useState<Method>("COD");
   const [errors, setErrors] = useState<Partial<Record<CustomerField, string>>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -37,7 +39,7 @@ export function CheckoutForm({
     return (
       <div className="flex flex-col items-center gap-6 py-24 text-center">
         <p className="font-display text-3xl">{cartT.empty}</p>
-        <Link href={`/${locale}#collection`} className="btn-ghost">{cartT.continue}</Link>
+        <Link href={`${base}#collection`} className="btn-ghost">{cartT.continue}</Link>
       </div>
     );
   }
@@ -64,8 +66,9 @@ export function CheckoutForm({
       body: JSON.stringify({
         ...parsed.data,
         locale,
+        storeId,
         paymentMethod: method,
-        items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, engraving: l.engraving, giftWrap: l.giftWrap })),
+        items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, engraving: l.engraving, giftWrap: l.giftWrap, pack: l.pack ?? null })),
       }),
     }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
@@ -83,7 +86,7 @@ export function CheckoutForm({
     }
     clear();
     if (data.paymentUrl) window.location.href = data.paymentUrl;
-    else router.push(`/${locale}/checkout/success?code=${data.code}`);
+    else router.push(`${base}/checkout/success?code=${data.code}`);
   }
 
   const field = (name: Exclude<CustomerField, "note">, label: string, type = "text", autoComplete?: string) => (
@@ -127,7 +130,7 @@ export function CheckoutForm({
               key={m}
               className={`flex cursor-pointer items-start gap-4 border p-5 transition-colors ${method === m ? "border-accent-light bg-accent/10" : "border-ivory/20 hover:border-ivory/40"}`}
             >
-              <input type="radio" name="paymentMethod" value={m} checked={method === m} onChange={() => setMethod(m)} className="mt-1 accent-[#C8873A]" />
+              <input type="radio" name="paymentMethod" value={m} checked={method === m} onChange={() => setMethod(m)} className="mt-1 accent-[var(--color-accent)]" />
               <span className="flex flex-col gap-1">
                 <span className="text-[15px]">{t.methods[m].label}</span>
                 <span className="text-xs text-smoke">{t.methods[m].hint}</span>
@@ -143,7 +146,7 @@ export function CheckoutForm({
           {lines.map((l) => (
             <li key={l.key} className="flex justify-between gap-4">
               <span className="text-sand">
-                {l.name} · {l.sizeMl} ml × {l.quantity}
+                {l.name} · {l.sizeMl} {unit} × {l.quantity}
                 {l.engraving && <em className="block font-display text-base text-smoke">“{l.engraving}”</em>}
               </span>
               <span>{formatVnd(l.price * l.quantity, locale)}</span>

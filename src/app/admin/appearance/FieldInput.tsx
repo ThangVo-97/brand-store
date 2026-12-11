@@ -57,7 +57,7 @@ export function FieldInput({ field, value, onChange: update, path, errors }: { f
       return (
         <div className="flex flex-col gap-1.5">
           {label}
-          <input id={id} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="#collection, /vi/products/…, https://…" className={`${inputCls(!!error)} font-mono text-sm`} />
+          <input id={id} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="#collection, /vi/products/…, /<cửa-hàng>/vi/p/…, https://…" className={`${inputCls(!!error)} font-mono text-sm`} />
           {foot}
         </div>
       );

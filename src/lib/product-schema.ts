@@ -43,6 +43,12 @@ export const productSchema = z.object({
   shape: z.enum(shapeValues),
   mood: z.enum(moodValues),
   tint: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Màu dạng #RRGGBB"),
+  /** Ảnh sản phẩm (snack: ảnh gói). Rỗng → vẽ theo màu */
+  imageId: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^[a-z0-9]{20,40}$/.test(v), "Ảnh không hợp lệ")
+    .default(""),
   active: z.boolean(),
   notes: localized(200),
   tagline: localized(200),

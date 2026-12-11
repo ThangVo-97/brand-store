@@ -7,23 +7,26 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useCart, cartTotals } from "@/lib/cart-store";
 import { BagIcon } from "./icons";
+import { switchLocalePath } from "@/site/store-path";
 import type { NavItem } from "@/site/site";
+import { useBrand } from "@/site/BrandProvider";
 
 export function SiteHeader({ locale, t, wordmark, nav }: { locale: Locale; t: Dictionary["nav"]; wordmark: string; nav: NavItem[] }) {
   const pathname = usePathname();
   const router = useRouter();
-  const lines = useCart((s) => s.lines);
+  const { lines } = useCart();
+  const { base, bundle } = useBrand();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const count = mounted ? cartTotals(lines).count : 0;
+  const count = mounted ? cartTotals(lines, bundle).count : 0;
 
   const switchTo = (next: Locale) => {
     if (next === locale) return;
     document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
-    router.push(pathname.replace(/^\/(vi|en)/, `/${next}`));
+    router.push(switchLocalePath(pathname, base, next));
   };
 
-  const home = `/${locale}`;
+  const home = base;
 
   return (
     <header className="border-b border-ivory/10">
@@ -54,7 +57,7 @@ export function SiteHeader({ locale, t, wordmark, nav }: { locale: Locale; t: Di
               </button>
             ))}
           </div>
-          <Link href={`/${locale}/cart`} aria-label={t.cart} className="relative flex h-11 w-11 items-center justify-center text-ivory hover:text-accent-light">
+          <Link href={`${base}/cart`} aria-label={t.cart} className="relative flex h-11 w-11 items-center justify-center text-ivory hover:text-accent-light">
             <BagIcon />
             {count > 0 && (
               <span className="absolute right-0.5 top-1 flex h-[18px] min-w-[18px] animate-toast items-center justify-center rounded-full bg-accent px-1 text-[11px] font-medium text-ink">

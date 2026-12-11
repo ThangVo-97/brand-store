@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-guard";
-import { getBrand, getPage, getPageSections, getPageTemplateContent, getTemplateSlots } from "@/site/site";
+import { getBrand, getPage, getPageSections, getPageTemplateContent, getTemplateSlots, pageUrl } from "@/site/site";
 import { PAGE_STATUS_LABEL } from "@/site/page-schema";
 import { pageBrandFrom } from "@/site/page-brand";
 import { AdminShell } from "../../../AdminShell";
@@ -10,6 +10,7 @@ import { detachPageAction } from "../../template-actions";
 import { AppearanceTabs, ConfirmButton } from "../../ui";
 import { BlockLibrary, BlockList } from "../../BlockList";
 import { PageMetaForm } from "../PageForms";
+import { storeBase } from "@/site/store-path";
 import { PageContentEditor } from "./PageContentEditor";
 import { PageBrandForm } from "./PageBrandForm";
 
@@ -18,8 +19,8 @@ export default async function PageDetail({ params, searchParams }: { params: Pro
   const [{ pageId }, { created, detached, saved }] = await Promise.all([params, searchParams]);
   const page = await getPage(pageId);
   if (!page) notFound();
-  const publicUrl = page.isHome ? "/vi" : `/vi/p/${page.slug}`;
-  const siteBrand = await getBrand();
+  const publicUrl = pageUrl(page);
+  const siteBrand = await getBrand(page.storeId);
   const h3 = "mb-4 mt-10 font-display text-2xl";
 
   return (
@@ -44,6 +45,7 @@ export default async function PageDetail({ params, searchParams }: { params: Pro
 
       <div className="mb-4">
         <PageMetaForm
+          base={storeBase(page.storeSlug, "vi")}
           key={page.id}
           id={page.id}
           isHome={page.isHome}

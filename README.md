@@ -20,7 +20,52 @@ Các bước:
 2. (Không bắt buộc) Sửa sản phẩm mẫu trong `prisma/seed.ts`, hoặc nhập trực tiếp trong admin sau.
 3. Tạo database mới, điền `.env`, chạy migrate + seed (phần dưới).
 4. Vào `/admin/appearance`: nhập file thương hiệu có sẵn, hoặc sửa từ bộ mẫu Maison.
-5. Nếu sản phẩm không phải chai nước hoa: dáng 3D nằm ở `src/components/three/Bottle.tsx`, hình minh hoạ 2D ở `src/components/BottleIllustration.tsx`. Có thể thay bằng mô hình `.glb` (xem cuối file).
+5. Tải ảnh chụp thật cho từng sản phẩm ở admin → Sản phẩm (web không còn tự vẽ chai/gói).
+
+## Nhiều cửa hàng
+
+Một bộ code, một admin, một database chạy được nhiều cửa hàng. Mỗi cửa hàng có thương hiệu, landing page, sản phẩm, giỏ hàng, đơn hàng và danh sách nhận tin riêng. Template và ảnh tải lên dùng chung.
+
+- **Đường dẫn:** cửa hàng chính ở `/vi`, `/en`; cửa hàng khác ở `/<slug>/vi` (ví dụ `/gion/vi`, `/gion/vi/products/ot-cay`, `/gion/vi/p/<trang>`). Middleware đổi sang route nội bộ `/s/<store>/<locale>/…` (`_` = cửa hàng chính).
+- **Admin → Cửa hàng:** mở cửa hàng mới từ bộ mẫu (thương hiệu + trang chủ + sản phẩm mẫu), đổi tên / đường dẫn, cài combo, xoá cửa hàng chưa có đơn.
+- **Ô "Cửa hàng" trên thanh admin:** chọn cửa hàng đang quản lý. Đơn hàng, Sản phẩm, Giao diện (thương hiệu, landing page, xuất/nhập file) đều theo cửa hàng đang chọn.
+- **Loại hàng:** nước hoa (form có dáng chai, tháp hương, đơn vị ml) hoặc snack (ảnh gói, màu gói, đơn vị g, header/footer kiểu pop, trang sản phẩm riêng).
+- **Combo:** mỗi cửa hàng đặt "đủ N sản phẩm trong một combo thì giảm X đ" (X = 0 là tắt). Khối "Combo tự chọn" thêm cả combo vào giỏ; server kiểm lại số gói từng combo và tự tính giảm giá (`Order.discount`).
+
+### Bộ mẫu "Giòn" – snack khoai tây
+
+Thương hiệu giả định, giao diện kiểu pop. Gồm 9 vị mẫu (52 g / 150 g) và trang chủ ghép từ các khối snack (sửa chữ trong admin như mọi khối khác):
+
+| Khối | Làm gì |
+| --- | --- |
+| Snack · Màn mở đầu | Lát khoai rơi, đếm 0 → 100, nút bỏ qua; mặc định chỉ hiện lần đầu mỗi phiên |
+| Snack · Hero vòng cung | Gói xếp quạt, nền đổi theo màu gói; tự chạy, vuốt, phím ←/→ |
+| Snack · Bên trong gói | Cuộn: gói lật/xoay, số bước rất to, chấm chú thích (`Tên \| mô tả`) |
+| Snack · Gói nổ tung | Cuộn: gói rung rồi nổ thành lát khoai (canvas), bộ đếm "lát / giây" |
+| Snack · Bức tường vị | Thẻ vị nghiêng theo chuột, nút + cho gói bay vào giỏ |
+| Snack · Combo tự chọn | Kéo/bấm gói vào khay; đủ gói thì thêm combo với giá giảm |
+| Snack · Kệ vị | Kệ ngang treo gói, lướt bằng thanh thước |
+| Snack · Đăng ký nhận tin | Ô email lưu vào người đăng ký của cửa hàng |
+
+Mọi sản phẩm (nước hoa và snack) hiển thị bằng **ảnh chụp thật** tải lên ở admin → Sản phẩm → "Ảnh sản phẩm". Chưa có ảnh thì web hiện khung "Chưa có ảnh" (không còn hình chai/gói tự vẽ). Header có nút âm thanh (mặc định tắt): bật lên sẽ có tiếng "rộp" khi thêm vào giỏ. Mọi chuyển động tắt khi máy bật "giảm chuyển động".
+
+### Ảnh mẫu
+
+Sản phẩm mẫu đi kèm ảnh tạm trong `public/assets/products/<slug>.jpg`, tự nạp vào kho ảnh khi seed / mở cửa hàng từ bộ mẫu. Sản phẩm đã có trong database mà chưa có ảnh: `npx tsx prisma/attach-sample-images.ts`. Hãy thay bằng ảnh thật của bạn trong admin. Tất cả ảnh mẫu đều cho phép dùng thương mại, không có logo hãng:
+
+| Ảnh | Nguồn | Giấy phép |
+| --- | --- | --- |
+| ember-no-1 | WordPress Photo Directory – "Premium Perfume" | CC0 |
+| velvet-smoke | WordPress Photo Directory – "A sleek, modern perfume bottle…" | CC0 |
+| white-lotus | WordPress Photo Directory – "A clear glass bottle partially filled with liquid" | CC0 |
+| saigon-rain | Wikimedia Commons – "Malachite Glass Scent Perfume Bottle by Curt Schlevogt Gablonz 01" | Phạm vi công cộng |
+| ot-cay, tom-cay | WordPress Photo Directory – "Close up of some potato chips. The chips have ridges." | CC0 |
+| muoi-bien, du-vi | Wikimedia Commons – "Potato-Chips.jpg" (Evan-Amos) | Phạm vi công cộng |
+| kem-chua-hanh, rong-bien | Wikimedia Commons – "Culprit Restaurant handmade chips" | CC0 |
+| pho-mai | Wikimedia Commons – "Potato chips - Massachusetts" (Daderot) | CC0 |
+| muoi-tieu-chanh, bbq-khoi, `public/assets/snack/chips-pile.png` | Wikimedia Commons – "Wavy potato chips" | CC0 |
+
+Không dùng ảnh bao bì / chai của hãng khác (Lay's, Calbee, Dior…) trên web public: đó là thương hiệu của họ. **Trước khi public:** vào admin → Sản phẩm kiểm tra từng sản phẩm, thay mọi ảnh tạm (kể cả ảnh bao bì hãng khác chỉ dùng thử trên máy, nằm trong database chứ không nằm trong code) bằng ảnh sản phẩm của bạn.
 
 ## Thư viện khối & đổi thương hiệu
 
@@ -72,10 +117,10 @@ Mã nguồn: danh sách ở `src/site/sections/hero-visuals.ts`, `hero-motions.t
 ## Tính năng
 
 **Khách hàng**
-- Trang chủ: hero có chai 3D lơ lửng nghiêng theo chuột, dải chữ chạy, hiệu ứng hiện dần khi cuộn.
+- Trang chủ: hero có ảnh sản phẩm lơ lửng, dải chữ chạy, hiệu ứng hiện dần khi cuộn.
 - Bộ sưu tập lấy từ database, giá "từ …" theo dung tích rẻ nhất.
 - Scent Finder: chọn tâm trạng → gợi ý mùi hương.
-- Trang sản phẩm: chai 3D xoay 360° (4 dáng chai: vuông, trụ, cắt mặt, bầu tròn), chọn dung tích, **khắc tên hiển thị ngay trên nhãn 3D**, gói quà, tháp hương, thông tin chi tiết, sản phẩm liên quan, dữ liệu có cấu trúc (JSON-LD) cho SEO.
+- Trang sản phẩm: ảnh sản phẩm lớn, chọn dung tích, **khắc tên xem trước ngay trên ảnh**, gói quà, tháp hương, thông tin chi tiết, sản phẩm liên quan, dữ liệu có cấu trúc (JSON-LD) cho SEO.
 - Giỏ hàng: gộp dòng theo dung tích + chữ khắc + gói quà, tự tính phí giao hàng và gợi ý mức miễn phí ship.
 - Thanh toán: kiểm tra form (số điện thoại Việt Nam), COD, chuyển khoản qua mã VietQR, VNPay.
 - Song ngữ `/vi` và `/en`, tự chọn theo trình duyệt và nhớ lựa chọn.
@@ -138,31 +183,35 @@ Phí giao hàng, mức miễn phí ship, phí gói quà, độ dài chữ khắc
 
 ```
 prisma/
-  schema.prisma          Bảng: Product, Variant, Order, OrderItem, Subscriber, SiteSettings, LandingPage, LandingSection, LandingTemplate, TemplateSlot, MediaAsset
+  schema.prisma          Bảng: Store, Product, Variant, Order, OrderItem, Subscriber, LandingPage, LandingSection, LandingTemplate, TemplateSlot, MediaAsset
   seed.ts                4 sản phẩm mẫu × 3 dung tích + thương hiệu mẫu (lần đầu)
 src/
   app/
-    [locale]/            Trang khách (vi/en): trang chủ, sản phẩm, giỏ hàng, thanh toán
-    landing/[locale]/[slug]/  Landing page phụ, URL thật /vi/p/<slug> (middleware rewrite), layout riêng theo thương hiệu của trang
+    s/[store]/[locale]/  Trang khách của một cửa hàng (vi/en): trang chủ, sản phẩm, giỏ hàng, thanh toán
+    landing/[store]/[locale]/[slug]/  Landing page phụ, URL thật /[<shop>/]vi/p/<slug> (middleware rewrite), layout riêng theo thương hiệu của trang
     media/[id]/          Phục vụ ảnh tải lên
-    admin/               Trang quản trị + server actions (appearance/: thương hiệu, landing pages)
+    admin/               Trang quản trị + server actions (stores/: cửa hàng; appearance/: thương hiệu, landing pages)
     api/                 orders, newsletter, payments/vnpay/{return,ipn}, cron/expire-orders
   components/
-    three/               Chai 3D (Bottle.tsx) và cảnh (BottleCanvas.tsx)
+    three/               Cảnh 3D của khối "Hero có ảnh" (điện thoại, laptop…, in ảnh tải lên)
+    ProductPhoto.tsx     Ảnh sản phẩm (ảnh tải lên) hoặc khung "Chưa có ảnh"
+    pop/                 Giao diện snack: gói vẽ SVG, header/footer pop, các khối snack, trang sản phẩm snack
     …                    Header, footer, giỏ hàng, form thanh toán, hiệu ứng
   lib/
     i18n/                Từ điển vi/en
-    cart-store.ts        Giỏ hàng (Zustand)
+    cart-store.ts        Giỏ hàng (Zustand), mỗi cửa hàng một giỏ, combo
+    admin-store.ts       Cửa hàng admin đang quản lý (cookie)
     orders.ts            Tạo đơn, trừ/hoàn tồn kho
     vnpay.ts             Tạo URL và xác minh chữ ký VNPay
     admin-auth.ts        Phiên đăng nhập admin
   site/
     brand-schema.ts      Cấu trúc thương hiệu, danh sách font, sinh CSS màu
     sections/            Thư viện khối: library.ts (ô nhập, nội dung mẫu), render.tsx (giao diện)
-    presets/             Bộ mẫu thương hiệu (Maison)
-    site.ts              Đọc/ghi thương hiệu và khối từ database
+    presets/             Bộ mẫu thương hiệu (Maison – nước hoa, Giòn – snack)
+    site.ts              Đọc/ghi thương hiệu và khối của từng cửa hàng
+    store.ts, store-path.ts  Cửa hàng: đọc từ database, đường dẫn (/vi hoặc /<slug>/vi), slug dành riêng
   brand/theme.css        Biến màu/font mặc định cho Tailwind (admin dùng màu này)
-  middleware.ts          Chuyển hướng ngôn ngữ, chặn /admin khi chưa đăng nhập
+  middleware.ts          Nhận cửa hàng + ngôn ngữ từ đường dẫn, chặn /admin khi chưa đăng nhập
 ```
 
 ## Deploy
@@ -177,7 +226,6 @@ src/
 
 ## Gợi ý phát triển tiếp
 
-- Mô hình 3D thật (file `.glb` dựng bằng Blender) thay cho chai dựng bằng code: dùng `useGLTF` của drei trong `Bottle.tsx`.
 - Ảnh và video sản phẩm thật cho trang chủ.
 - Gửi email xác nhận đơn (Resend, Nodemailer).
 - Đặt lịch hẹn tại boutique, mã giảm giá, MoMo.

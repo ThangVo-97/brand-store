@@ -40,6 +40,12 @@ enum PaymentMethod {
   VNPAY
 }
 
+/// Loại hàng của cửa hàng: quyết định form sản phẩm, trang chi tiết, đơn vị (ml / g)
+enum Catalog {
+  PERFUME
+  SNACK
+}
+
 enum PaymentStatus {
   UNPAID
   PAID
@@ -48,7 +54,9 @@ enum PaymentStatus {
 
 model Product {
   id            String      @id @default(cuid())
-  slug          String      @unique
+  storeId       String
+  store         Store       @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  slug          String
   name          String
   shape         BottleShape
   mood          Mood
@@ -62,11 +70,15 @@ model Product {
   descriptionEn String
   /// { top: {vi,en}, heart: {vi,en}, base: {vi,en} }
   pyramid       Json
+  /// Ảnh sản phẩm tải lên (MediaAsset id). Snack: ảnh gói; để trống → vẽ gói theo màu
+  imageId       String?
   sortOrder     Int         @default(0)
   active        Boolean     @default(true)
   variants      Variant[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+
+  @@unique([storeId, slug])
 }
 
 model Variant {
@@ -85,6 +97,8 @@ model Variant {
 
 model Order {
   id            String        @id @default(cuid())
+  storeId       String
+  store         Store         @relation(fields: [storeId], references: [id], onDelete: Restrict)
   /// Mã đơn hiển thị cho khách, ví dụ OE251118-7K3P
   code          String        @unique
   status        OrderStatus   @default(PENDING)
@@ -98,6 +112,8 @@ model Order {
   note          String?
   subtotal      Int
   giftFee       Int           @default(0)
+  /// Giảm giá combo (số tiền, VNĐ)
+  discount      Int           @default(0)
   shippingFee   Int
   total         Int
   locale        String        @default("vi")
@@ -107,7 +123,7 @@ model Order {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  @@index([status, createdAt])
+  @@index([storeId, status, createdAt])
 }
 
 model OrderItem {
@@ -123,24 +139,46 @@ model OrderItem {
   quantity    Int
   engraving   String?
   giftWrap    Boolean @default(false)
+  /// Dòng thuộc combo nào (cùng giá trị = cùng một combo)
+  pack        String?
 }
 
 model Subscriber {
   id        String   @id @default(cuid())
-  email     String   @unique
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  email     String
   locale    String   @default("vi")
   createdAt DateTime @default(now())
+
+  @@unique([storeId, email])
 }
 
-/// Thương hiệu đang chạy (chỉ có một dòng, id = "default").
-/// Cấu trúc JSON được kiểm tra bằng Zod trong src/site/brand-schema.ts
-model SiteSettings {
-  id         String       @id @default("default")
-  brand      Json
-  /// Landing page đang dùng làm trang chủ (/vi, /en)
-  homePageId String?      @unique
-  homePage   LandingPage? @relation("HomePage", fields: [homePageId], references: [id], onDelete: SetNull)
-  updatedAt  DateTime     @updatedAt
+/// Một cửa hàng. id "default" = cửa hàng chính (/vi, /en); cửa hàng khác ở /<slug>/vi.
+/// Thương hiệu (JSON) kiểm tra bằng Zod trong src/site/brand-schema.ts
+model Store {
+  id             String        @id @default(cuid())
+  /// null = cửa hàng chính
+  slug           String?       @unique
+  /// Tên để admin nhận ra
+  name           String        @default("")
+  catalog        Catalog       @default(PERFUME)
+  /// null → dùng thương hiệu của bộ mẫu
+  brand          Json?
+  /// Đã chép bộ mẫu (trang) vào database chưa
+  seeded         Boolean       @default(false)
+  /// Combo: đủ bundleQty sản phẩm trong một combo → giảm bundleDiscount mỗi combo (0 = tắt)
+  bundleQty      Int           @default(3)
+  bundleDiscount Int           @default(0)
+  /// Landing page đang dùng làm trang chủ
+  homePageId     String?       @unique
+  homePage       LandingPage?  @relation("HomePage", fields: [homePageId], references: [id], onDelete: SetNull)
+  products       Product[]
+  orders         Order[]
+  pages          LandingPage[] @relation("StorePages")
+  subscribers    Subscriber[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }
 
 enum PageStatus {
@@ -148,10 +186,12 @@ enum PageStatus {
   PUBLISHED
 }
 
-/// Một landing page ghép từ các khối. Trang chủ: SiteSettings.homePageId; trang khác: /vi/p/<slug>
+/// Một landing page ghép từ các khối, thuộc một cửa hàng. Trang chủ: Store.homePageId; trang khác: /vi/p/<slug>
 model LandingPage {
   id                String           @id @default(cuid())
-  slug              String           @unique
+  storeId           String
+  store             Store            @relation("StorePages", fields: [storeId], references: [id], onDelete: Cascade)
+  slug              String
   /// Tên để admin nhận ra, ví dụ "Tết 2027"
   title             String
   status            PageStatus       @default(DRAFT)
@@ -161,7 +201,7 @@ model LandingPage {
   metaDescriptionVi String           @default("")
   metaDescriptionEn String           @default("")
   sections          LandingSection[]
-  homeOf            SiteSettings?    @relation("HomePage")
+  homeOf            Store?           @relation("HomePage")
   /// Có template → bố cục lấy từ template, trang chỉ lưu nội dung (templateContent)
   templateId        String?
   template          LandingTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
@@ -171,6 +211,8 @@ model LandingPage {
   brand             Json?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
+
+  @@unique([storeId, slug])
 }
 
 /// Một khối trên landing page, lấy từ thư viện khối (src/site/sections)

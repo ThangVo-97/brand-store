@@ -22,7 +22,7 @@ export function Accordion({ items }: { items: { title: string; body: string }[] 
               <span aria-hidden className={`font-sans text-[22px] text-accent-light transition-transform ${isOpen ? "rotate-45" : ""}`}>+</span>
             </button>
             {isOpen && (
-              <p id={id} className="animate-toast whitespace-pre-line px-1 pb-7 text-[15px] leading-[1.9] text-[#BDB3A2]">
+              <p id={id} className="animate-toast whitespace-pre-line px-1 pb-7 text-[15px] leading-[1.9] text-sand">
                 {item.body}
               </p>
             )}

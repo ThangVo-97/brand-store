@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin-guard";
 import { formatDate, formatVnd } from "@/lib/format";
+import { getAdminStore } from "@/lib/admin-store";
 import { AdminShell, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, STATUS_LABEL } from "./AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -13,10 +14,12 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
   const { status, q } = await searchParams;
   const filterStatus = STATUSES.find((s) => s === status);
   const query = q?.trim();
+  const store = await getAdminStore();
 
   const [orders, counts, revenue] = await Promise.all([
     prisma.order.findMany({
       where: {
+        storeId: store.id,
         ...(filterStatus ? { status: filterStatus } : {}),
         ...(query
           ? { OR: [{ code: { contains: query, mode: "insensitive" } }, { phone: { contains: query } }, { customerName: { contains: query, mode: "insensitive" } }] }
@@ -26,8 +29,8 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
       take: 100,
       include: { _count: { select: { items: true } } },
     }),
-    prisma.order.groupBy({ by: ["status"], _count: true }),
-    prisma.order.aggregate({ _sum: { total: true }, where: { status: { not: "CANCELLED" } } }),
+    prisma.order.groupBy({ by: ["status"], where: { storeId: store.id }, _count: true }),
+    prisma.order.aggregate({ _sum: { total: true }, where: { storeId: store.id, status: { not: "CANCELLED" } } }),
   ]);
   const countOf = (s: string) => counts.find((c) => c.status === s)?._count ?? 0;
 

@@ -19,6 +19,7 @@ function productData(p: ProductInput) {
     shape: p.shape,
     mood: p.mood,
     tint: p.tint,
+    imageId: p.imageId || null,
     active: p.active,
     notesVi: p.notes.vi,
     notesEn: p.notes.en,
@@ -39,6 +40,7 @@ export function toProductInput(p: Prisma.ProductGetPayload<{ include: { variants
     shape: p.shape,
     mood: p.mood,
     tint: p.tint,
+    imageId: p.imageId ?? "",
     active: p.active,
     notes: { vi: p.notesVi, en: p.notesEn },
     tagline: { vi: p.taglineVi, en: p.taglineEn },
@@ -60,19 +62,21 @@ async function variantHasOrders(tx: Tx, variantId: string) {
   return (await tx.orderItem.count({ where: { variantId } })) > 0;
 }
 
-/** Tạo (id = null) hoặc sửa sản phẩm cùng các dung tích. Trả về id sản phẩm. */
-export async function saveProduct(id: string | null, input: ProductInput): Promise<string> {
+/** Tạo (id = null, trong cửa hàng storeId) hoặc sửa sản phẩm cùng các dung tích. Trả về id sản phẩm. */
+export async function saveProduct(id: string | null, storeId: string, input: ProductInput): Promise<string> {
   return prisma.$transaction(async (tx) => {
-    const clash = await tx.product.findUnique({ where: { slug: input.slug }, select: { id: true } });
-    if (clash && clash.id !== id) throw new ProductError("slug", "Slug này đã được sản phẩm khác dùng");
+    // Sửa: sản phẩm luôn ở cửa hàng của nó
+    if (id) storeId = (await tx.product.findUniqueOrThrow({ where: { id }, select: { storeId: true } })).storeId;
+    const clash = await tx.product.findUnique({ where: { storeId_slug: { storeId, slug: input.slug } }, select: { id: true } });
+    if (clash && clash.id !== id) throw new ProductError("slug", "Slug này đã được sản phẩm khác trong cửa hàng dùng");
 
     let productId: string;
     if (id) {
       await tx.product.update({ where: { id }, data: productData(input) });
       productId = id;
     } else {
-      const last = await tx.product.aggregate({ _max: { sortOrder: true } });
-      productId = (await tx.product.create({ data: { ...productData(input), sortOrder: (last._max.sortOrder ?? -1) + 1 } })).id;
+      const last = await tx.product.aggregate({ where: { storeId }, _max: { sortOrder: true } });
+      productId = (await tx.product.create({ data: { ...productData(input), storeId, sortOrder: (last._max.sortOrder ?? -1) + 1 } })).id;
     }
 
     const existing = await tx.variant.findMany({ where: { productId } });
@@ -119,7 +123,9 @@ export async function deleteProduct(id: string) {
 }
 
 export async function moveProduct(id: string, dir: -1 | 1) {
-  const ids = (await prisma.product.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } })).map((p) => p.id);
+  const product = await prisma.product.findUnique({ where: { id }, select: { storeId: true } });
+  if (!product) return;
+  const ids = (await prisma.product.findMany({ where: { storeId: product.storeId }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } })).map((p) => p.id);
   const i = ids.indexOf(id);
   const j = i + dir;
   if (i < 0 || j < 0 || j >= ids.length) return;
@@ -127,8 +133,8 @@ export async function moveProduct(id: string, dir: -1 | 1) {
   await prisma.$transaction(ids.map((pid, sortOrder) => prisma.product.update({ where: { id: pid }, data: { sortOrder } })));
 }
 
-export async function exportProducts(): Promise<ProductInput[]> {
-  const rows = await prisma.product.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], include: { variants: true } });
+export async function exportProducts(storeId: string): Promise<ProductInput[]> {
+  const rows = await prisma.product.findMany({ where: { storeId }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], include: { variants: true } });
   return rows.map((p) => {
     const { variants, ...rest } = toProductInput(p);
     return { ...rest, variants: variants.map(({ sizeMl, price, stock }) => ({ sizeMl, price, stock })) };
@@ -142,14 +148,14 @@ export async function exportProducts(): Promise<ProductInput[]> {
  * - Dung tích không còn trong file → xoá nếu chưa có đơn, có đơn thì để tồn kho 0.
  * - Sản phẩm không có trong file → ẩn (không xoá để giữ lịch sử đơn hàng).
  */
-export async function importProducts(products: ProductInput[]) {
+export async function importProducts(storeId: string, products: ProductInput[]) {
   const summary = { created: 0, updated: 0, hidden: 0 };
   await prisma.$transaction(async (tx) => {
     const slugs = new Set(products.map((p) => p.slug));
     for (const [index, p] of products.entries()) {
-      const existing = await tx.product.findUnique({ where: { slug: p.slug }, include: { variants: true } });
+      const existing = await tx.product.findUnique({ where: { storeId_slug: { storeId, slug: p.slug } }, include: { variants: true } });
       if (!existing) {
-        const created = await tx.product.create({ data: { ...productData(p), sortOrder: index } });
+        const created = await tx.product.create({ data: { ...productData(p), storeId, sortOrder: index } });
         for (const v of p.variants) {
           await tx.variant.create({ data: { productId: created.id, sizeMl: v.sizeMl, price: v.price, stock: v.stock, sku: await uniqueSku(tx, p.slug, v.sizeMl) } });
         }
@@ -169,7 +175,7 @@ export async function importProducts(products: ProductInput[]) {
       }
       summary.updated++;
     }
-    const hidden = await tx.product.updateMany({ where: { slug: { notIn: [...slugs] }, active: true }, data: { active: false } });
+    const hidden = await tx.product.updateMany({ where: { storeId, slug: { notIn: [...slugs] }, active: true }, data: { active: false } });
     summary.hidden = hidden.count;
   });
   return summary;

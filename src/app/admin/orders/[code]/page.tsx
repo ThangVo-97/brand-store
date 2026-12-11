@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { formatDate, formatVnd } from "@/lib/format";
 import { AdminShell, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, STATUS_LABEL } from "../../AdminShell";
 import { updateOrder } from "../../actions";
+import { unitOf } from "@/site/store";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function AdminOrderPage({
   await requireAdmin();
   const { code } = await params;
   const { error, detail } = await searchParams;
-  const order = await prisma.order.findUnique({ where: { code }, include: { items: true } });
+  const order = await prisma.order.findUnique({ where: { code }, include: { items: true, store: { select: { name: true, catalog: true } } } });
   if (!order) notFound();
 
   const row = (label: string, value: React.ReactNode) => (
@@ -33,7 +34,7 @@ export default async function AdminOrderPage({
   return (
     <AdminShell active="orders">
       <Link href="/admin" className="text-sm text-smoke hover:text-accent-light">← Danh sách đơn</Link>
-      <h1 className="mb-8 mt-3 font-display text-4xl">Đơn {order.code}</h1>
+      <h1 className="mb-8 mt-3 font-display text-4xl">Đơn {order.code}<span className="ml-3 align-middle font-sans text-sm text-smoke">· {order.store.name}</span></h1>
       {error && ERROR_TEXT[error] && (
         <p role="alert" className="mb-6 border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-200">{ERROR_TEXT[error](detail)}</p>
       )}
@@ -49,7 +50,8 @@ export default async function AdminOrderPage({
               {order.items.map((i) => (
                 <li key={i.id} className="flex justify-between gap-4 py-3 text-sm">
                   <span>
-                    {i.productName} · {i.sizeMl} ml × {i.quantity}
+                    {i.productName} · {i.sizeMl} {unitOf(order.store.catalog)} × {i.quantity}
+                    {i.pack && <span className="ml-2 border border-accent-light/50 px-1.5 text-[11px] text-accent-light">combo</span>}
                     {i.engraving && <span className="block text-accent-light">Khắc: “{i.engraving}”</span>}
                     {i.giftWrap && <span className="block text-sand">Gói quà</span>}
                   </span>
@@ -60,6 +62,7 @@ export default async function AdminOrderPage({
             <div className="mt-4 border-t border-ivory/10 pt-4">
               {row("Tạm tính", formatVnd(order.subtotal))}
               {order.giftFee > 0 && row("Phí gói quà", formatVnd(order.giftFee))}
+              {order.discount > 0 && row("Giảm giá combo", `−${formatVnd(order.discount)}`)}
               {row("Phí giao hàng", formatVnd(order.shippingFee))}
               {row("Tổng cộng", <strong className="font-display text-2xl text-accent-light">{formatVnd(order.total)}</strong>)}
             </div>

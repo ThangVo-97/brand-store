@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
+import { useBrand } from "@/site/BrandProvider";
 import { DropIcon } from "./icons";
 
 type Mood = "WARM" | "FRESH" | "MYSTERY" | "CLEAN";
@@ -19,6 +20,7 @@ export type FinderText = {
 };
 
 export function ScentFinder({ products, t, locale }: { products: Pick[]; t: FinderText; locale: Locale }) {
+  const { base } = useBrand();
   const [mood, setMood] = useState<Mood | null>(null);
   const result = mood ? products.find((p) => p.mood === mood) : null;
   const moods = Object.keys(t.moods) as Mood[];
@@ -58,7 +60,7 @@ export function ScentFinder({ products, t, locale }: { products: Pick[]; t: Find
             <p className="text-[13px] tracking-wide text-sand">{result.notes}</p>
             <p className="text-[15px] leading-8 text-[#BDB3A2]">{result.description}</p>
             <div className="mt-2 flex flex-wrap gap-3.5">
-              <Link href={`/${locale}/products/${result.slug}`} className="btn-primary bg-ivory hover:bg-accent-light">
+              <Link href={`${base}/products/${result.slug}`} className="btn-primary bg-ivory hover:bg-accent-light">
                 {locale === "vi" ? "Xem chi tiết" : "View details"}
               </Link>
             </div>

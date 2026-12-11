@@ -10,7 +10,7 @@ type Tx = Prisma.TransactionClient;
 type StockLine = { variantId: string; quantity: number };
 
 export class OrderError extends Error {
-  constructor(public code: "variant_not_found" | "out_of_stock" | "conflict", public detail?: string) {
+  constructor(public code: "variant_not_found" | "out_of_stock" | "conflict" | "store_not_found" | "invalid_pack", public detail?: string) {
     super(code);
   }
 }
@@ -44,13 +44,17 @@ async function releaseStock(tx: Tx, lines: StockLine[]) {
  * trừ tồn kho có điều kiện trong cùng một transaction để tránh bán vượt.
  */
 export async function createOrder(input: OrderInput) {
+  const store = await prisma.store.findUnique({ where: { id: input.storeId }, select: { id: true, catalog: true, bundleQty: true, bundleDiscount: true } });
+  if (!store) throw new OrderError("store_not_found");
   const ids = [...new Set(input.items.map((i) => i.variantId))];
   const variants = await prisma.variant.findMany({
-    where: { id: { in: ids }, product: { active: true } },
+    // Chỉ sản phẩm đang bán của đúng cửa hàng này
+    where: { id: { in: ids }, product: { active: true, storeId: store.id } },
     include: { product: { select: { name: true } } },
   });
   const byId = new Map(variants.map((v) => [v.id, v]));
-  const { orderPrefix } = await getBrand();
+  const { orderPrefix } = await getBrand(store.id);
+  const snack = store.catalog === "SNACK";
 
   const lines = input.items.map((item) => {
     const v = byId.get(item.variantId);
@@ -61,15 +65,23 @@ export async function createOrder(input: OrderInput) {
       sizeMl: v.sizeMl,
       unitPrice: v.price,
       quantity: item.quantity,
-      engraving: item.engraving?.trim() || null,
-      giftWrap: item.giftWrap,
+      // Snack không khắc tên / gói quà
+      engraving: snack ? null : item.engraving?.trim() || null,
+      giftWrap: snack ? false : item.giftWrap,
+      pack: item.pack || null,
     };
   });
 
+  // Combo: mỗi nhóm cùng `pack` phải đủ đúng số lượng của cửa hàng
+  const packs = new Map<string, number>();
+  for (const l of lines) if (l.pack) packs.set(l.pack, (packs.get(l.pack) ?? 0) + l.quantity);
+  for (const [pack, n] of packs) if (n !== store.bundleQty) throw new OrderError("invalid_pack", pack);
+
   const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
   const giftFee = lines.reduce((s, l) => s + (l.giftWrap ? SHOP.giftWrapFee * l.quantity : 0), 0);
-  const shippingFee = calcShipping(subtotal);
-  const total = subtotal + giftFee + shippingFee;
+  const discount = Math.min(subtotal, packs.size * store.bundleDiscount);
+  const shippingFee = calcShipping(subtotal - discount);
+  const total = subtotal - discount + giftFee + shippingFee;
 
   return prisma.$transaction(async (tx) => {
     await reserveStock(tx, lines, (id) => byId.get(id)?.product.name);
@@ -82,6 +94,7 @@ export async function createOrder(input: OrderInput) {
       return tx.order.create({
         data: {
           code,
+          storeId: store.id,
           paymentMethod: input.paymentMethod,
           customerName: input.customerName,
           phone: input.phone,
@@ -91,6 +104,7 @@ export async function createOrder(input: OrderInput) {
           note: input.note || null,
           subtotal,
           giftFee,
+          discount,
           shippingFee,
           total,
           locale: input.locale,

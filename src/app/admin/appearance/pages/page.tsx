@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin-guard";
 import { formatDate } from "@/lib/format";
-import { ensureSite, listPages, listTemplates } from "@/site/site";
+import { ensureSite, listPages, listTemplates, pageUrl } from "@/site/site";
+import { getAdminStore } from "@/lib/admin-store";
+import { storeBase } from "@/site/store-path";
 import { PAGE_STATUS_LABEL } from "@/site/page-schema";
 import { AdminShell } from "../../AdminShell";
 import { deletePageAction, duplicatePageAction, setHomePageAction, setPageStatusAction } from "../actions";
@@ -10,22 +12,24 @@ import { CreatePageForm } from "./PageForms";
 
 export default async function PagesPage({ searchParams }: { searchParams: Promise<{ error?: string; deleted?: string; home?: string }> }) {
   await requireAdmin();
-  await ensureSite(); // lần đầu: chép bộ mẫu vào database để có trang thật mà sửa
-  const [pages, templates, { error, deleted, home }] = await Promise.all([listPages(), listTemplates(), searchParams]);
+  const store = await getAdminStore();
+  await ensureSite(store.id); // lần đầu: chép bộ mẫu vào database để có trang thật mà sửa
+  const [pages, templates, { error, deleted, home }] = await Promise.all([listPages(store.id), listTemplates(), searchParams]);
   const btn = "border border-ivory/20 px-2.5 py-1.5 text-xs text-sand hover:border-accent-light hover:text-accent-light";
-  const url = (p: (typeof pages)[number]) => (p.isHome ? "/vi" : `/vi/p/${p.slug}`);
+  const url = (p: (typeof pages)[number]) => pageUrl(p);
+  const base = storeBase(store.slug, "vi");
   const hidden = (name: string, value: string) => <input type="hidden" name={name} value={value} />;
 
   return (
     <AdminShell active="appearance">
-      <h1 className="mb-6 font-display text-4xl">Giao diện</h1>
+      <h1 className="mb-6 font-display text-4xl">Giao diện <span className="font-sans text-base text-smoke">· {store.name}</span></h1>
       <AppearanceTabs active="pages" />
       {error && <p role="alert" className="mb-6 border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p>}
       {deleted && <p role="status" className="mb-6 border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">Đã xoá trang.</p>}
       {home && <p role="status" className="mb-6 border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">Đã đổi trang chủ. Website đã cập nhật.</p>}
 
       <p className="mb-4 text-sm text-smoke">
-        Mỗi trang ghép từ các khối trong thư viện. Trang chủ hiện ở /vi và /en; trang khác ở /vi/p/&lt;slug&gt;. Trang nháp chỉ admin xem trước được – dùng để chuẩn bị bố cục mới rồi đặt làm trang chủ khi sẵn sàng.
+        Mỗi trang ghép từ các khối trong thư viện. Trang chủ của cửa hàng này hiện ở {base}; trang khác ở {base}/p/&lt;slug&gt;. Trang nháp chỉ admin xem trước được – dùng để chuẩn bị bố cục mới rồi đặt làm trang chủ khi sẵn sàng.
       </p>
       <div className="overflow-x-auto border border-ivory/10">
         <table className="w-full min-w-[900px] text-left text-sm">
@@ -95,7 +99,7 @@ export default async function PagesPage({ searchParams }: { searchParams: Promis
 
       <section className="mt-12 flex flex-col gap-5 border border-ivory/10 bg-ink-2 p-6">
         <h2 className="font-display text-2xl">Tạo trang mới</h2>
-        <CreatePageForm pages={pages.map(({ id, title, isHome }) => ({ id, title, isHome }))} templates={templates.map(({ id, name }) => ({ id, name }))} />
+        <CreatePageForm pages={pages.map(({ id, title, isHome }) => ({ id, title, isHome }))} templates={templates.map(({ id, name }) => ({ id, name }))} base={base} />
         <p className="text-xs text-ash">Trang mới luôn ở trạng thái nháp.</p>
       </section>
     </AdminShell>

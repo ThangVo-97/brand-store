@@ -3,6 +3,7 @@ import { objectSchema, type Field } from "./fields";
 import { heroAnimationOptions } from "./hero-animations";
 import { heroMotionOptions, LEGACY_IMAGE_EFFECTS } from "./hero-motions";
 import { heroVisualOptions } from "./hero-visuals";
+import { SNACK_SECTIONS } from "./snack-library";
 
 /**
  * THƯ VIỆN KHỐI
@@ -227,7 +228,18 @@ export const SECTION_LIBRARY = {
   faq: {
     label: "Câu hỏi thường gặp",
     description: "Danh sách câu hỏi mở/đóng.",
-    settings: [tone],
+    settings: [
+      tone,
+      {
+        kind: "select",
+        key: "layout",
+        label: "Bố cục",
+        options: [
+          { value: "stack", label: "Tiêu đề trên, câu hỏi dưới" },
+          { value: "split", label: "Tiêu đề rất to bên trái (kiểu pop)" },
+        ],
+      },
+    ],
     fields: [
       eyebrow,
       title,
@@ -453,6 +465,7 @@ export const SECTION_LIBRARY = {
       en: { eyebrow: "", title: "Gallery", items: [{ image: "", caption: "" }, { image: "", caption: "" }, { image: "", caption: "" }] },
     },
   },
+  ...SNACK_SECTIONS,
 } satisfies Record<string, SectionDef>;
 
 export type SectionType = keyof typeof SECTION_LIBRARY;
@@ -474,6 +487,18 @@ const anchorSchema = z
 const navLabel = z.string().trim().max(30);
 
 /** Schema của một khối hoàn chỉnh (dùng khi lưu, nhập file) */
+function withDefaults(v: unknown, defaults: Record<string, unknown> | undefined) {
+  if (!v || typeof v !== "object" || Array.isArray(v) || !defaults) return v;
+  const out: Record<string, unknown> = { ...(v as Record<string, unknown>) };
+  for (const [k, d] of Object.entries(defaults)) {
+    if (out[k] === undefined) out[k] = structuredClone(d);
+    // danh sách: mục thứ i thiếu ô mới → lấy ô đó từ mục thứ i (hoặc mục cuối) của nội dung mặc định
+    else if (Array.isArray(out[k]) && Array.isArray(d) && d.length && typeof d[0] === "object")
+      out[k] = (out[k] as unknown[]).map((item, i) => withDefaults(item, (d[Math.min(i, d.length - 1)] as Record<string, unknown>) ?? undefined));
+  }
+  return out;
+}
+
 export function sectionSchema(type: SectionType) {
   const def = getDef(type);
   const locale = objectSchema(def.fields);
@@ -485,8 +510,9 @@ export function sectionSchema(type: SectionType) {
       settings: def.upgradeSettings
         ? z.preprocess((v) => (v && typeof v === "object" ? def.upgradeSettings!(v as Record<string, unknown>) : v), objectSchema(def.settings))
         : objectSchema(def.settings),
-      vi: locale,
-      en: locale,
+      // Ô mới thêm vào khối sau khi đã lưu → lấy nội dung mặc định cho ô đó (khối cũ không bị bỏ qua vì thiếu ô)
+      vi: z.preprocess((v) => withDefaults(v, def.defaults.vi), locale),
+      en: z.preprocess((v) => withDefaults(v, def.defaults.en), locale),
     }),
   });
 }

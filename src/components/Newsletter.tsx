@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { useBrand } from "@/site/BrandProvider";
 
 export function Newsletter({ t, locale }: { t: Dictionary["newsletter"]; locale: string }) {
+  const { storeId } = useBrand();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "ok" | "error">("idle");
 
@@ -13,7 +15,7 @@ export function Newsletter({ t, locale }: { t: Dictionary["newsletter"]; locale:
     const res = await fetch("/api/newsletter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, locale }),
+      body: JSON.stringify({ email, locale, storeId }),
     }).catch(() => null);
     setState(res?.ok ? "ok" : "error");
     if (res?.ok) setEmail("");

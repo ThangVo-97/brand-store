@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-export function AppearanceTabs({ active }: { active: "brand" | "pages" | "templates" }) {
+export function AppearanceTabs({ active }: { active: "brand" | "pages" | "templates" | "detail" }) {
   const tab = (href: string, label: string, on: boolean) => (
     <Link href={href} className={`border-b-2 px-1 pb-3 text-sm ${on ? "border-accent-light text-ivory" : "border-transparent text-smoke hover:text-ivory"}`}>
       {label}
@@ -13,6 +13,7 @@ export function AppearanceTabs({ active }: { active: "brand" | "pages" | "templa
       {tab("/admin/appearance", "Thương hiệu", active === "brand")}
       {tab("/admin/appearance/pages", "Landing pages", active === "pages")}
       {tab("/admin/appearance/templates", "Templates", active === "templates")}
+      {tab("/admin/appearance/detail", "Trang chi tiết sản phẩm", active === "detail")}
     </nav>
   );
 }

@@ -11,6 +11,8 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, BottleShape, Mood } from "../src/generated/prisma/client";
 import { DEFAULT_PRESET } from "../src/site/presets";
+import { MAIN_STORE_ID as MAIN } from "../src/site/store-path";
+import { attachSampleImages } from "../src/lib/sample-images";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
@@ -120,12 +122,14 @@ const products: Seed[] = [
 ];
 
 async function main() {
+  // Cửa hàng chính (migration đã tạo; tạo lại nếu thiếu)
+  await prisma.store.upsert({ where: { id: MAIN }, create: { id: MAIN, name: DEFAULT_PRESET.brand.name }, update: {} });
   for (const [index, p] of products.entries()) {
     const { prices, ...data } = p;
     const product = await prisma.product.upsert({
-      where: { slug: p.slug },
+      where: { storeId_slug: { storeId: MAIN, slug: p.slug } },
       update: { ...data, sortOrder: index },
-      create: { ...data, sortOrder: index },
+      create: { ...data, storeId: MAIN, sortOrder: index },
     });
 
     const sizes = [10, 50, 100] as const;
@@ -144,18 +148,20 @@ async function main() {
     }
   }
   console.log(`Seeded ${products.length} products.`);
+  // Ảnh mẫu (tạm) cho sản phẩm chưa có ảnh
+  const attached = await attachSampleImages(prisma);
+  if (attached) console.log(`Attached sample photos to ${attached} product(s).`);
 
-  // Thương hiệu + landing page mẫu: chỉ nạp lần đầu, không ghi đè chỉnh sửa trong admin
-  const hasSite = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { id: true } });
-  if (hasSite) {
-    console.log("Site settings already exist, kept as is.");
+  // Thương hiệu + landing page mẫu của cửa hàng chính: chỉ nạp lần đầu, không ghi đè chỉnh sửa trong admin
+  const claimed = await prisma.store.updateMany({ where: { id: MAIN, seeded: false }, data: { seeded: true, brand: DEFAULT_PRESET.brand } });
+  if (claimed.count === 0) {
+    console.log("Store settings already exist, kept as is.");
     return;
   }
   await prisma.$transaction(async (tx) => {
-    await tx.siteSettings.create({ data: { id: "default", brand: DEFAULT_PRESET.brand } });
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     for (const { sections, isHome, template, templateContent, brand, ...meta } of DEFAULT_PRESET.pages) {
-      const page = await tx.landingPage.create({ data: meta });
+      const page = await tx.landingPage.create({ data: { ...meta, storeId: MAIN } });
       await tx.landingSection.createMany({
         data: sections.map((s, sortOrder) => ({
           pageId: page.id,
@@ -168,7 +174,7 @@ async function main() {
           content: s.content as object,
         })),
       });
-      if (isHome) await tx.siteSettings.update({ where: { id: "default" }, data: { homePageId: page.id } });
+      if (isHome) await tx.store.update({ where: { id: MAIN }, data: { homePageId: page.id } });
     }
   });
   console.log(`Seeded brand "${DEFAULT_PRESET.brand.name}" with ${DEFAULT_PRESET.pages.length} landing page(s).`);

@@ -2,6 +2,8 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import type { Locale } from "@/lib/i18n/config";
+import { useBrand } from "@/site/BrandProvider";
+import { switchLocalePath } from "@/site/store-path";
 
 export type LandingNav = { href: string; label: string };
 
@@ -9,6 +11,7 @@ export type LandingNav = { href: string; label: string };
 export function LandingHeader({ locale, wordmark, logo, nav, cta }: { locale: Locale; wordmark: string; logo: string; nav: LandingNav[]; cta: { label: string; href: string } | null }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { base } = useBrand();
   const ext = (href: string) => (/^https?:\/\//.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {});
   return (
     <header className="sticky top-0 z-40 border-b border-ivory/10 bg-ink/85 backdrop-blur">
@@ -35,7 +38,7 @@ export function LandingHeader({ locale, wordmark, logo, nav, cta }: { locale: Lo
                 key={l}
                 type="button"
                 aria-pressed={l === locale}
-                onClick={() => l !== locale && router.push(pathname.replace(/^\/(vi|en)/, `/${l}`))}
+                onClick={() => l !== locale && router.push(switchLocalePath(pathname, base, l))}
                 className={`h-9 min-w-10 text-xs font-medium uppercase tracking-[0.15em] ${l === locale ? "bg-ivory text-ink" : "text-sand hover:text-ivory"}`}
               >
                 {l}

@@ -19,6 +19,8 @@ export const customerSchema = z.object({
 
 export const orderSchema = customerSchema.extend({
   locale: z.enum(["vi", "en"]).default("vi"),
+  /** Cửa hàng đặt hàng (id) */
+  storeId: z.string().min(1).max(40).default("default"),
   paymentMethod: z.enum(["COD", "BANK_TRANSFER", "VNPAY"]),
   items: z
     .array(
@@ -27,6 +29,8 @@ export const orderSchema = customerSchema.extend({
         quantity: z.number().int().min(1).max(SHOP.maxQtyPerLine),
         engraving: z.string().trim().max(SHOP.engravingMaxLength).nullable().optional(),
         giftWrap: z.boolean().default(false),
+        /** Dòng thuộc combo nào (cùng giá trị = cùng combo) */
+        pack: z.string().trim().min(1).max(40).nullable().optional(),
       }),
     )
     .min(1)

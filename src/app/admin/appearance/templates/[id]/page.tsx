@@ -35,7 +35,7 @@ export default async function TemplateDetailPage({ params, searchParams }: { par
             {template.pages.map((p) => (
               <li key={p.id}>
                 <Link href={`/admin/appearance/pages/${p.id}`} className="inline-block border border-ivory/20 px-3 py-1.5 text-sm text-sand hover:border-accent-light hover:text-accent-light">
-                  {p.title} <span className="text-xs text-ash">· {PAGE_STATUS_LABEL[p.status]}</span>
+                  {p.title} <span className="text-xs text-ash">· {p.store.name} · {PAGE_STATUS_LABEL[p.status]}</span>
                 </Link>
               </li>
             ))}

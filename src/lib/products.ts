@@ -13,6 +13,8 @@ export type ProductView = {
   shape: BottleShape;
   mood: Mood;
   tint: string;
+  /** Ảnh sản phẩm (MediaAsset id) hoặc null */
+  imageId: string | null;
   notes: string;
   tagline: string;
   description: string;
@@ -34,6 +36,7 @@ function toView(p: Row, locale: Locale): ProductView {
     shape: p.shape,
     mood: p.mood,
     tint: p.tint,
+    imageId: p.imageId,
     notes: pick(locale, p.notesVi, p.notesEn),
     tagline: pick(locale, p.taglineVi, p.taglineEn),
     description: pick(locale, p.descriptionVi, p.descriptionEn),
@@ -47,16 +50,16 @@ function toView(p: Row, locale: Locale): ProductView {
   };
 }
 
-export async function getProducts(locale: Locale): Promise<ProductView[]> {
+export async function getProducts(storeId: string, locale: Locale): Promise<ProductView[]> {
   const rows = await prisma.product.findMany({
-    where: { active: true },
+    where: { storeId, active: true },
     orderBy: { sortOrder: "asc" },
     include,
   });
   return rows.map((r) => toView(r, locale));
 }
 
-export async function getProduct(slug: string, locale: Locale): Promise<ProductView | null> {
-  const row = await prisma.product.findFirst({ where: { slug, active: true }, include });
+export async function getProduct(storeId: string, slug: string, locale: Locale): Promise<ProductView | null> {
+  const row = await prisma.product.findFirst({ where: { storeId, slug, active: true }, include });
   return row ? toView(row, locale) : null;
 }

@@ -6,10 +6,10 @@ import type { Locale } from "@/lib/i18n/config";
 import type { ProductView } from "@/lib/products";
 import { fill, type Dictionary } from "@/lib/i18n/dictionaries";
 import { SHOP } from "@/lib/config";
-import { formatVnd, mlToOz } from "@/lib/format";
+import { formatVnd } from "@/lib/format";
 import { useCart } from "@/lib/cart-store";
-import LazyBottleCanvas from "./three/LazyBottleCanvas";
-import { CardIcon, ChatIcon, RotateIcon, TruckIcon } from "./icons";
+import { ProductPhoto } from "./ProductPhoto";
+import { CardIcon, ChatIcon, TruckIcon } from "./icons";
 import { useBrand } from "@/site/BrandProvider";
 
 function Switch({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
@@ -35,7 +35,8 @@ export function ProductPurchase({ product, locale, t, hero }: { product: Product
   const [gift, setGift] = useState(false);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const add = useCart((s) => s.add);
+  const { add } = useCart();
+  const { base } = useBrand();
   const brand = useBrand();
 
   const variant = product.variants.find((v) => v.id === variantId) ?? defaultVariant;
@@ -51,6 +52,7 @@ export function ProductPurchase({ product, locale, t, hero }: { product: Product
       name: product.name,
       shape: product.shape,
       tint: product.tint,
+      imageId: product.imageId,
       sizeMl: variant.sizeMl,
       price: variant.price,
       quantity: Math.min(qty, maxQty),
@@ -62,24 +64,17 @@ export function ProductPurchase({ product, locale, t, hero }: { product: Product
 
   return (
     <div className="flex flex-wrap items-start gap-16">
-      {/* 3D viewer */}
+      {/* Ảnh sản phẩm */}
       <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-4">
         <div
-          className="relative h-[520px] overflow-hidden md:h-[660px]"
-          style={{ background: `radial-gradient(ellipse at 50% 40%, ${product.tint}40 0%, #15110E 62%, #100D0A 100%)` }}
+          className="relative h-[520px] overflow-hidden bg-ink-3 md:h-[660px]"
         >
-          <LazyBottleCanvas
-            mode="viewer"
-            autoRotate={!engrave}
-            shape={product.shape}
-            tint={product.tint}
-            name={product.name}
-            sizeLabel={`${variant.sizeMl} ml · ${mlToOz(variant.sizeMl)}`}
-            engraving={engraving}
-          />
-          <p className="pointer-events-none absolute inset-x-0 bottom-4 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.25em] text-smoke">
-            <RotateIcon /> {hero.dragHint}
-          </p>
+          <ProductPhoto imageId={product.imageId} name={product.name} eager className="h-full w-full" />
+          {engrave && engraving && (
+            <p className="absolute inset-x-0 bottom-6 mx-auto w-fit max-w-[80%] bg-ink/70 px-5 py-2 text-center font-display text-2xl italic text-ivory backdrop-blur">
+              “{engraving}”
+            </p>
+          )}
         </div>
       </div>
 
@@ -181,7 +176,7 @@ export function ProductPurchase({ product, locale, t, hero }: { product: Product
               {t.added}: {product.name} · {variant.sizeMl} ml × {qty}
               {engraving ? ` · “${engraving}”` : ""}
             </span>
-            <Link href={`/${locale}/cart`} className="link-underline text-xs">{t.viewCart}</Link>
+            <Link href={`${base}/cart`} className="link-underline text-xs">{t.viewCart}</Link>
           </div>
         )}
 

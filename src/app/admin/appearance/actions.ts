@@ -9,7 +9,9 @@ import { brandSchema } from "@/site/brand-schema";
 import { ensureSite, getPage, replaceSite, saveBrand } from "@/site/site";
 import { pageMetaSchema } from "@/site/page-schema";
 import { PRESETS } from "@/site/presets";
+import { getAdminStore } from "@/lib/admin-store";
 import { getDef, isSectionType, sectionSchema } from "@/site/sections/library";
+import { detailSchema, saveDetailContent, type DetailContent } from "@/site/detail";
 
 export type FormResult = { ok?: boolean; message?: string; errors?: Record<string, string>; brandName?: string; productSummary?: string };
 
@@ -50,8 +52,9 @@ export async function saveBrandAction(fd: FormData): Promise<FormResult> {
   if (typeof obj.orderPrefix === "string") obj.orderPrefix = obj.orderPrefix.toUpperCase();
   const parsed = brandSchema.safeParse(obj);
   if (!parsed.success) return { errors: zodErrors(parsed.error), message: "Còn ô chưa hợp lệ, xem các chỗ báo đỏ." };
-  await ensureSite();
-  await saveBrand(parsed.data);
+  const store = await getAdminStore();
+  await ensureSite(store.id);
+  await saveBrand(store.id, parsed.data);
   refreshSite();
   return { ok: true, message: "Đã lưu. Website đã cập nhật." };
 }
@@ -60,7 +63,7 @@ export async function applyPresetAction(fd: FormData) {
   await requireAdmin();
   const preset = PRESETS[String(fd.get("preset"))];
   if (!preset) throw new Error("Unknown preset");
-  await replaceSite(preset.brand, preset.pages);
+  await replaceSite((await getAdminStore()).id, preset.brand, preset.pages);
   refreshSite();
   redirect(switchedUrl(preset.brand.name));
 }
@@ -69,26 +72,26 @@ export async function applyPresetAction(fd: FormData) {
 
 const pagesUrl = "/admin/appearance/pages";
 const pageUrl = (id: string) => `${pagesUrl}/${id}`;
-const SETTINGS_ID = "default";
-
-async function uniquePageSlug(base: string) {
+async function uniquePageSlug(storeId: string, base: string) {
   for (let n = 1; ; n++) {
     const slug = n === 1 ? base : `${base}-${n}`;
-    if (!(await prisma.landingPage.findUnique({ where: { slug }, select: { id: true } }))) return slug;
+    if (!(await prisma.landingPage.findUnique({ where: { storeId_slug: { storeId, slug } }, select: { id: true } }))) return slug;
   }
 }
 
 /** Tạo trang mới: trang trống hoặc nhân bản từ một trang có sẵn (luôn ở trạng thái nháp) */
 export async function createPageAction(fd: FormData): Promise<FormResult> {
   await requireAdmin();
-  await ensureSite();
+  // Trang mới thuộc cửa hàng đang chọn (nhân bản: cùng cửa hàng với trang gốc)
+  const storeId = String(fd.get("storeId") ?? "") || (await getAdminStore()).id;
+  await ensureSite(storeId);
   const meta = pageMetaSchema.pick({ title: true, slug: true }).safeParse({ title: fd.get("title"), slug: fd.get("slug") });
   if (!meta.success) {
     const errors: Record<string, string> = {};
     for (const i of meta.error.issues) errors[i.path.join(".")] ??= i.message;
     return { errors, message: "Còn ô chưa hợp lệ." };
   }
-  if (await prisma.landingPage.findUnique({ where: { slug: meta.data.slug }, select: { id: true } })) {
+  if (await prisma.landingPage.findUnique({ where: { storeId_slug: { storeId, slug: meta.data.slug } }, select: { id: true } })) {
     return { errors: { slug: "Slug đã được trang khác dùng" }, message: "Slug bị trùng." };
   }
   // from: "" (trang trống) | "page:<id>" (bản sao) | "template:<id>" (liên kết template)
@@ -103,6 +106,7 @@ export async function createPageAction(fd: FormData): Promise<FormResult> {
     const page = await tx.landingPage.create({
       data: {
         ...meta.data,
+        storeId,
         status: "DRAFT",
         templateId: templateId ?? source?.templateId ?? null,
         ...(source && {
@@ -145,7 +149,7 @@ export async function savePageMetaAction(id: string, payload: unknown): Promise<
     for (const i of parsed.error.issues) errors[i.path.join(".")] ??= i.message;
     return { errors, message: "Còn ô chưa hợp lệ." };
   }
-  const clash = await prisma.landingPage.findUnique({ where: { slug: parsed.data.slug }, select: { id: true } });
+  const clash = await prisma.landingPage.findUnique({ where: { storeId_slug: { storeId: page.storeId, slug: parsed.data.slug } }, select: { id: true } });
   if (clash && clash.id !== id) return { errors: { slug: "Slug đã được trang khác dùng" }, message: "Slug bị trùng." };
   await prisma.landingPage.update({ where: { id }, data: parsed.data });
   refreshSite();
@@ -154,12 +158,12 @@ export async function savePageMetaAction(id: string, payload: unknown): Promise<
 
 export async function setHomePageAction(fd: FormData) {
   await requireAdmin();
-  const id = String(fd.get("id"));
-  await ensureSite();
+  const page = await getPage(String(fd.get("id")));
+  if (!page) redirect(pagesUrl);
   await prisma.$transaction([
     // Trang chủ luôn phải đang chạy
-    prisma.landingPage.update({ where: { id }, data: { status: "PUBLISHED" } }),
-    prisma.siteSettings.update({ where: { id: SETTINGS_ID }, data: { homePageId: id } }),
+    prisma.landingPage.update({ where: { id: page.id }, data: { status: "PUBLISHED" } }),
+    prisma.store.update({ where: { id: page.storeId }, data: { homePageId: page.id } }),
   ]);
   refreshSite();
   redirect(`${pagesUrl}?home=1`);
@@ -192,7 +196,8 @@ export async function duplicatePageAction(fd: FormData) {
   if (!page) redirect(pagesUrl);
   const copy = new FormData();
   copy.set("title", `${page.title} (bản sao)`.slice(0, 80));
-  copy.set("slug", await uniquePageSlug(`${page.slug}-ban-sao`.slice(0, 54)));
+  copy.set("slug", await uniquePageSlug(page.storeId, `${page.slug}-ban-sao`.slice(0, 54)));
+  copy.set("storeId", page.storeId);
   copy.set("from", `page:${page.id}`);
   await createPageAction(copy);
 }
@@ -306,4 +311,16 @@ export async function saveSectionAction(id: string, payload: unknown): Promise<F
   await touchPage(row.pageId);
   refreshSite();
   return { ok: true, message: "Đã lưu." };
+}
+
+/* ── Trang chi tiết sản phẩm (thuộc tính vòng cung) ────────── */
+
+export async function saveDetailAction(content: unknown): Promise<FormResult> {
+  await requireAdmin();
+  const parsed = detailSchema.safeParse(content);
+  if (!parsed.success) return { errors: zodErrors(parsed.error), message: "Còn ô chưa hợp lệ, xem các chỗ báo đỏ." };
+  const store = await getAdminStore();
+  await saveDetailContent(store.id, parsed.data as DetailContent);
+  refreshSite();
+  return { ok: true, message: "Đã lưu. Trang chi tiết sản phẩm đã cập nhật." };
 }

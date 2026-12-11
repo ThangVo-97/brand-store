@@ -172,3 +172,214 @@ html.lenis body { height: auto; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Giao diện "pop" (cửa hàng snack: <body class="pop">) ─────────────── */
+.pop { font-weight: 400; }
+.pop .btn-primary,
+.pop .btn-ghost { border-radius: 9999px; font-weight: 700; }
+.pop main h1.font-display,
+.pop main h2.font-display { font-weight: 800; letter-spacing: -0.02em; }
+/* Trang giỏ hàng / thanh toán: chừa chỗ cho header nổi */
+.pop main > section.container-x:first-child { padding-top: 8rem; }
+.pop main > section.container-x h1 { text-transform: uppercase; }
+
+/* Chữ viền rỗng (số thứ tự to, dòng chữ chân trang) */
+.outline-text {
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2px currentColor;
+}
+
+/* Lát khoai vẽ bằng CSS */
+.chip {
+  display: block;
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(170deg, transparent 0 7px, rgba(170, 105, 20, 0.22) 7px 8px),
+    radial-gradient(circle at 35% 30%, #ffeaa6, #f0b443 60%, #d18d22);
+  box-shadow: inset -3px -4px 8px rgba(150, 85, 10, 0.35), 0 6px 14px rgba(0, 0, 0, 0.25);
+}
+
+/* Thước kéo của kệ vị */
+.ruler::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--color-accent);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+.ruler::-moz-range-thumb {
+  width: 22px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-accent);
+}
+
+@keyframes chip-fall {
+  from { transform: translateY(-10vh) rotate(var(--r, 0deg)); }
+  to { transform: translateY(125vh) rotate(calc(var(--r, 0deg) + 540deg)); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bag-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+@keyframes bag-pop {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+}
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-60px) rotate(-12deg) scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes swing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  85% { transform: rotate(2deg); }
+}
+@keyframes eq {
+  0%, 100% { transform: scaleY(0.4); }
+  50% { transform: scaleY(1); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+/* chữ trồi lên từ sau đường che */
+@keyframes rise-in {
+  from { transform: translateY(105%) rotate(4deg); }
+  to { transform: none; }
+}
+/* màu nền mới lan ra từ giữa */
+/* lát khoai lơ lửng ở hero */
+@keyframes chip-float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-18px) rotate(calc(var(--r, 0deg) + 14deg)); }
+}
+@keyframes bg-reveal {
+  from { clip-path: circle(0% at 50% 44%); }
+  to { clip-path: circle(150% at 50% 44%); }
+}
+/* chỉ dùng scale (Tailwind 4 canh giữa bằng thuộc tính translate riêng, không đụng transform) */
+@keyframes rings {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+@keyframes bar {
+  from { width: 0; }
+  to { width: 100%; }
+}
+@keyframes num-in {
+  from { opacity: 0; transform: translateY(18%) scale(0.92); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes line-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes intro-mark {
+  from { opacity: 0; transform: translateY(30px) scale(0.9); letter-spacing: 0.2em; }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop *,
+  .pop *::before,
+  .pop *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* Hero snack: hiệu ứng từng công đoạn trong ảnh tròn */
+@keyframes fx-slice {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(var(--dx)); }
+  100% { transform: translateX(0); box-shadow: none; }
+}
+@keyframes fx-blade {
+  0% { translate: -120% 0; opacity: 0; }
+  20% { opacity: 1; }
+  100% { translate: 120% 0; opacity: 0; }
+}
+@keyframes fx-glow {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes fx-bubble {
+  0% { transform: translateY(0) scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-420%) scale(1.15); opacity: 0; }
+}
+@keyframes fx-sprinkle {
+  0% { transform: translateY(-20px) rotate(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(var(--fall, 640px)) rotate(var(--r)); opacity: 0; }
+}
+@keyframes fx-fade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes fx-roll {
+  0% { transform: translateX(-70%) rotate(-140deg) scale(0.6); filter: sepia(0.8) brightness(0.7); }
+  100% { transform: none; filter: none; }
+}
+@keyframes fx-squeeze {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.72, 0.9); filter: brightness(1.2); }
+  100% { transform: scale(1); filter: none; }
+}
+@keyframes fx-zoom {
+  0% { transform: scale(1.2); filter: blur(6px); }
+  100% { transform: none; filter: none; }
+}
+@keyframes fx-crimp {
+  0% { transform: translateY(var(--dy)); }
+  35%, 60% { transform: translateY(0); }
+  100% { transform: translateY(var(--dy)); }
+}
+@keyframes fx-flash {
+  0% { opacity: 0; }
+  15% { opacity: 0.7; }
+  100% { opacity: 0; }
+}
+@keyframes fx-ring {
+  0% { scale: 0.3; opacity: 0.9; }
+  100% { scale: 3.4; opacity: 0; }
+}
+@keyframes fx-mist {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(1.4); opacity: 0; }
+}
+@keyframes fx-haze {
+  0% { transform: translate(-30%, 30%); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(30%, -30%); opacity: 0; }
+}
+@keyframes fx-petal {
+  0% { transform: translate(0, -30px) rotate(0); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: translate(var(--sx), 300px) rotate(calc(var(--r) / 2)); }
+  100% { transform: translate(calc(var(--sx) * -0.5), var(--fall, 640px)) rotate(var(--r)); opacity: 0; }
+}
+@keyframes fx-swirl {
+  0% { transform: rotate(0) scale(0.8); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: rotate(200deg) scale(1.1); opacity: 0; }
+}
+@keyframes fx-drop {
+  0% { translate: -50% -100%; opacity: 0; }
+  20% { opacity: 1; }
+  90% { translate: -50% 450%; opacity: 1; scale: 1; }
+  100% { translate: -50% 470%; opacity: 0; scale: 1.6 0.4; }
+}
+@keyframes fx-ripple {
+  0% { transform: scale(1); }
+  20% { transform: scale(0.97); }
+  45% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}

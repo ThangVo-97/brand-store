@@ -9,7 +9,7 @@ import { Notice } from "../ui";
 const field = (bad: boolean, extra = "") => `field min-h-11 ${extra} ${bad ? "border-red-400" : ""}`;
 
 /** Tạo trang mới: trang trống hoặc nhân bản từ trang có sẵn */
-export function CreatePageForm({ pages, templates }: { pages: { id: string; title: string; isHome: boolean }[]; templates: { id: string; name: string }[] }) {
+export function CreatePageForm({ pages, templates, base }: { pages: { id: string; title: string; isHome: boolean }[]; templates: { id: string; name: string }[]; base: string }) {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -34,7 +34,7 @@ export function CreatePageForm({ pages, templates }: { pages: { id: string; titl
       <div className="flex flex-col gap-1.5">
         <label htmlFor="new-slug" className="text-xs text-smoke">Slug</label>
         <input id="new-slug" name="slug" value={slug} required onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} className={field(!!err("slug"), "font-mono text-sm")} />
-        {err("slug") ? <span className="text-xs text-red-300">{err("slug")}</span> : <span className="text-xs text-ash">/vi/p/{slug || "…"}</span>}
+        {err("slug") ? <span className="text-xs text-red-300">{err("slug")}</span> : <span className="text-xs text-ash">{base}/p/{slug || "…"}</span>}
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="new-from" className="text-xs text-smoke">Bắt đầu từ</label>
@@ -57,7 +57,7 @@ export function CreatePageForm({ pages, templates }: { pages: { id: string; titl
 }
 
 /** Tên, slug và SEO riêng của một trang */
-export function PageMetaForm({ id, initial, isHome }: { id: string; initial: Omit<PageMeta, "status">; isHome: boolean }) {
+export function PageMetaForm({ id, initial, isHome, base }: { id: string; initial: Omit<PageMeta, "status">; isHome: boolean; base: string }) {
   const [v, setV] = useState(initial);
   const [result, setResult] = useState<FormResult>();
   const [pending, start] = useTransition();
@@ -79,7 +79,7 @@ export function PageMetaForm({ id, initial, isHome }: { id: string; initial: Omi
       <div className="flex flex-col gap-5 px-6 pb-6">
         <div className="grid gap-5 md:grid-cols-2">
           {input("title", "Tên trang (để admin nhận ra)")}
-          {input("slug", "Slug", isHome ? "Trang chủ luôn ở /vi và /en, slug chỉ dùng khi trang này thôi làm trang chủ" : `/vi/p/${v.slug}`)}
+          {input("slug", "Slug", isHome ? `Trang chủ luôn ở ${base}, slug chỉ dùng khi trang này thôi làm trang chủ` : `${base}/p/${v.slug}`)}
           {input("metaTitleVi", "Tiêu đề SEO · Tiếng Việt", "Để trống → dùng tên trang (trang chủ: dùng của thương hiệu)")}
           {input("metaTitleEn", "Tiêu đề SEO · English")}
           {input("metaDescriptionVi", "Mô tả SEO · Tiếng Việt", "Để trống → dùng mô tả của thương hiệu", true)}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin-guard";
 import { formatDate } from "@/lib/format";
 import { listPages, listTemplates } from "@/site/site";
+import { getAdminStore } from "@/lib/admin-store";
 import { TEMPLATE_PRESETS } from "@/site/presets/templates";
 import { AdminShell } from "../../AdminShell";
 import { deleteTemplateAction, duplicateTemplateAction } from "../template-actions";
@@ -10,7 +11,7 @@ import { CreateTemplateForm } from "./TemplateForms";
 
 export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ error?: string; deleted?: string }> }) {
   await requireAdmin();
-  const [templates, pages, { error, deleted }] = await Promise.all([listTemplates(), listPages(), searchParams]);
+  const [templates, pages, { error, deleted }] = await Promise.all([listTemplates(), listPages((await getAdminStore()).id), searchParams]);
   const btn = "border border-ivory/20 px-2.5 py-1.5 text-xs text-sand hover:border-accent-light hover:text-accent-light";
 
   return (

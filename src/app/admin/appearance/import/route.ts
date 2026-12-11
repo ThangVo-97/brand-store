@@ -6,6 +6,7 @@ import { sniffImage } from "@/lib/media";
 import { importProducts } from "@/lib/admin-products";
 import { parseSiteFile } from "@/site/file";
 import { replaceSite } from "@/site/site";
+import { getAdminStore } from "@/lib/admin-store";
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -38,14 +39,15 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const store = await getAdminStore();
   let productSummary: string | undefined;
   if (fd?.get("includeProducts") === "on") {
     if (!parsed.products) return NextResponse.json({ message: "File này không có sản phẩm. Bỏ chọn “Nhập cả sản phẩm” để chỉ đổi giao diện." }, { status: 400 });
     // Sản phẩm trước: nếu lỗi thì giao diện chưa bị đổi
-    const r = await importProducts(parsed.products);
+    const r = await importProducts(store.id, parsed.products);
     productSummary = `${r.created} sản phẩm mới, ${r.updated} cập nhật, ${r.hidden} ẩn đi`;
   }
-  await replaceSite(parsed.brand, parsed.pages, parsed.templates, parsed.media);
+  await replaceSite(store.id, parsed.brand, parsed.pages, parsed.templates, parsed.media);
   revalidatePath("/", "layout");
   return NextResponse.json({
     ok: true,

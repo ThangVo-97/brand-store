@@ -18,6 +18,7 @@ export const SHOP = {
   unpaidBankTransferHours: 48,
 } as const;
 
-export function calcShipping(subtotal: number) {
-  return subtotal >= SHOP.freeShippingFrom ? 0 : SHOP.shippingFee;
+/** Phí ship tính trên tiền hàng sau giảm giá combo */
+export function calcShipping(merchandise: number) {
+  return merchandise >= SHOP.freeShippingFrom ? 0 : SHOP.shippingFee;
 }

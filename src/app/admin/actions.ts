@@ -10,6 +10,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { changeOrderStatus, OrderError } from "@/lib/orders";
 import { productSchema } from "@/lib/product-schema";
 import { deleteProduct, moveProduct, ProductError, saveProduct } from "@/lib/admin-products";
+import { getAdminStore, setAdminStore } from "@/lib/admin-store";
 
 export async function login(_: { error?: string } | undefined, formData: FormData) {
   const password = String(formData.get("password") ?? "");
@@ -28,6 +29,15 @@ export async function login(_: { error?: string } | undefined, formData: FormDat
 export async function logout() {
   (await cookies()).delete(ADMIN_COOKIE);
   redirect("/admin/login");
+}
+
+/** Đổi cửa hàng đang quản lý, quay lại trang admin đang xem */
+export async function switchStoreAction(fd: FormData) {
+  await requireAdmin();
+  const id = String(fd.get("id") ?? "");
+  if (await prisma.store.findUnique({ where: { id }, select: { id: true } })) await setAdminStore(id);
+  const back = String(fd.get("back") ?? "/admin");
+  redirect(/^\/admin(\/[\w\-/]*)?$/.test(back) ? back : "/admin");
 }
 
 const STATUS = z.enum(["PENDING", "CONFIRMED", "SHIPPING", "COMPLETED", "CANCELLED"]);
@@ -76,7 +86,7 @@ export async function saveProductAction(id: string | null, payload: unknown): Pr
     return { errors, message: "Còn ô chưa hợp lệ, xem các chỗ báo đỏ." };
   }
   try {
-    const savedId = await saveProduct(id, parsed.data);
+    const savedId = await saveProduct(id, (await getAdminStore()).id, parsed.data);
     refreshProducts();
     return { ok: true, id: savedId, message: "Đã lưu sản phẩm." };
   } catch (err) {

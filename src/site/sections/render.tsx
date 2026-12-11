@@ -1,14 +1,14 @@
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { ProductView } from "@/lib/products";
-import { formatVnd, mlToOz } from "@/lib/format";
-import LazyBottleCanvas from "@/components/three/LazyBottleCanvas";
+import { formatVnd } from "@/lib/format";
+import { ProductPhoto } from "@/components/ProductPhoto";
 import { ProductCard } from "@/components/ProductCard";
 import { ScentFinder, type FinderText } from "@/components/ScentFinder";
 import { Marquee } from "@/components/Marquee";
 import { Reveal } from "@/components/Reveal";
 import { Accordion } from "@/components/Accordion";
-import { RotateIcon, ServiceIcons } from "@/components/icons";
+import { ServiceIcons } from "@/components/icons";
 import type { SectionRow } from "../site";
 import { getDef, type SectionType } from "./library";
 import { withImageFallback } from "./fields";
@@ -18,13 +18,26 @@ import LazyHeroScene from "@/components/three/LazyHeroScene";
 import type { HeroVisualValue } from "./hero-visuals";
 import type { HeroMotionValue } from "./hero-motions";
 import { Fragment, type CSSProperties } from "react";
+import { SnackIntro } from "@/components/pop/SnackIntro";
+import { SnackHero } from "@/components/pop/SnackHero";
+import { FlyLink } from "@/components/FlyLink";
+import { SnackStory } from "@/components/pop/SnackStory";
+import { SnackBurst } from "@/components/pop/SnackBurst";
+import { SnackGrid } from "@/components/pop/SnackGrid";
+import { SnackPack } from "@/components/pop/SnackPack";
+import { SnackRack } from "@/components/pop/SnackRack";
+import { SnackNewsletter } from "@/components/pop/SnackNewsletter";
 
 /**
  * GIAO DIỆN CỦA TỪNG KHỐI TRONG THƯ VIỆN
  * Nội dung đã được kiểm tra theo ./library.ts trước khi tới đây,
  * nên các kiểu dữ liệu bên dưới khớp với các ô nhập khai báo ở đó.
  */
-type Ctx = { locale: Locale; t: Dictionary; products: ProductView[] };
+/** base: gốc link của cửa hàng ("/vi" hoặc "/snack/vi"); store: cửa hàng đang hiển thị */
+type Ctx = { locale: Locale; base: string; store: { id: string }; t: Dictionary; products: ProductView[] };
+
+/** Các khối cần danh sách sản phẩm (trang chỉ tải sản phẩm khi có khối này) */
+export const PRODUCT_SECTIONS = new Set<SectionType>(["collection", "hero", "finder", "services", "snackHero", "snackStory", "snackBurst", "snackGrid", "snackPack", "snackRack"]);
 type Props<C, S = Record<string, never>> = { c: C; s: S; id?: string; ctx: Ctx };
 type Tone = "dark" | "alt" | "light";
 type Item = { title: string; text: string };
@@ -92,10 +105,9 @@ function Hero({ c, s, id, ctx }: Props<{ eyebrow: string; titleA: string; titleB
             className="absolute inset-0 m-auto h-[460px] w-[460px] max-w-full animate-pulse rounded-full [animation-duration:6s]"
             style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--color-accent) 28%, transparent) 0%, transparent 70%)" }}
           />
-          <LazyBottleCanvas mode="hero" shape={hero.shape} tint={hero.tint} name={hero.name} sizeLabel={`50 ml · ${mlToOz(50)}`} className="!absolute inset-0" />
-          <p className="pointer-events-none absolute inset-x-0 bottom-2 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.25em] text-smoke">
-            <RotateIcon /> {ctx.t.hero.dragHint}
-          </p>
+          <FlyLink slug={hero.slug} href={`${ctx.base}/products/${hero.slug}`} className="absolute inset-0 m-auto block h-[88%] w-[78%] animate-[bag-float_7s_ease-in-out_infinite] overflow-hidden shadow-[0_40px_80px_-30px_rgba(0,0,0,0.7)]">
+            <ProductPhoto imageId={hero.imageId} name={hero.name} eager className="h-full w-full" />
+          </FlyLink>
         </div>
       )}
     </HeroMotion>
@@ -118,7 +130,7 @@ function Collection({ c, s, id, ctx }: Props<{ eyebrow: string; title: string },
         </Reveal>
         <Reveal stagger={0.12} className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-7">
           {ctx.products.map((p) => (
-            <ProductCard key={p.id} product={p} locale={ctx.locale} fromLabel={ctx.t.collection.from} />
+            <ProductCard key={p.id} product={p} locale={ctx.locale} base={ctx.base} fromLabel={ctx.t.collection.from} />
           ))}
         </Reveal>
       </div>
@@ -229,8 +241,21 @@ function Cta({ c, s, id }: Props<{ title: string; text: string; buttonLabel: str
   );
 }
 
-function Faq({ c, s, id }: Props<{ eyebrow: string; title: string; items: { question: string; answer: string }[] }, { tone: Tone }>) {
+function Faq({ c, s, id }: Props<{ eyebrow: string; title: string; items: { question: string; answer: string }[] }, { tone: Tone; layout: "stack" | "split" }>) {
   const k = tone(s.tone === "light" ? "alt" : s.tone); // Accordion dùng màu chữ của nền tối
+  if (s.layout === "split") {
+    return (
+      <section id={id} className={`border-t ${k.line} ${k.section}`}>
+        <div className="mx-auto grid max-w-[1400px] gap-12 px-6 py-24 md:px-10 md:py-32 lg:grid-cols-[1fr_1.3fr]">
+          <div>
+            {c.eyebrow && <p className={`mb-4 ${k.eyebrow}`}>{c.eyebrow}</p>}
+            <h2 className="font-display text-[clamp(72px,11vw,180px)] font-extrabold uppercase leading-[0.85] tracking-tight">{c.title}</h2>
+          </div>
+          <Accordion items={c.items.map((i) => ({ title: i.question, body: i.answer }))} />
+        </div>
+      </section>
+    );
+  }
   return (
     <section id={id} className={`border-t ${k.line} ${k.section}`}>
       <div className="mx-auto max-w-[880px] px-5 py-28 md:px-10">
@@ -463,6 +488,35 @@ function Gallery({ c, s, id }: Props<{ eyebrow: string; title: string; items: { 
   );
 }
 
+/* ── Khối snack (giao diện pop, src/components/pop) ─────────── */
+
+const featured = (ctx: Ctx, slug?: string) => ctx.products.find((p) => p.slug === slug) ?? ctx.products[0];
+
+function SnackIntroSection({ c, s }: Props<{ loading: string; skip: string }, { frequency: "session" | "always" }>) {
+  return <SnackIntro loading={c.loading} skip={c.skip} frequency={s.frequency} />;
+}
+function SnackHeroSection({ c, s, id, ctx }: Props<{ hint: string; cta: string; autoplayLabel: string }, { autoplay: string }>) {
+  return <SnackHero id={id} products={ctx.products} c={c} autoplay={s.autoplay} />;
+}
+function SnackStorySection({ c, id, ctx }: Props<{ eyebrow: string; product: string; steps: { title: string; text: string; callouts: string[] }[] }>) {
+  return <SnackStory id={id} product={featured(ctx, c.product)} others={ctx.products} eyebrow={c.eyebrow} steps={c.steps} />;
+}
+function SnackBurstSection({ c, id, ctx }: Props<{ title: string; unit: string; caption: string }>) {
+  return <SnackBurst id={id} product={featured(ctx)} title={c.title} unit={c.unit} caption={c.caption} />;
+}
+function SnackGridSection({ c, id, ctx }: Props<{ eyebrow: string; title: string; text: string; added: string }>) {
+  return <SnackGrid id={id} products={ctx.products} c={c} locale={ctx.locale} />;
+}
+function SnackPackSection({ c, id, ctx }: Props<{ eyebrow: string; title: string; highlight: string; hint: string; pick: string; add: string }>) {
+  return <SnackPack id={id} products={ctx.products} c={c} locale={ctx.locale} />;
+}
+function SnackRackSection({ c, id, ctx }: Props<{ eyebrow: string; title: string; hint: string }>) {
+  return <SnackRack id={id} products={ctx.products} c={c} locale={ctx.locale} />;
+}
+function SnackNewsletterSection({ c, id, ctx }: Props<{ title: string; text: string; placeholder: string; success: string }>) {
+  return <SnackNewsletter id={id} c={c} locale={ctx.locale} />;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const RENDERERS: Record<SectionType, (p: Props<any, any>) => React.ReactNode> = {
   hero: Hero,
@@ -481,6 +535,14 @@ const RENDERERS: Record<SectionType, (p: Props<any, any>) => React.ReactNode> = 
   specs: Specs,
   showcase: Showcase,
   gallery: Gallery,
+  snackIntro: SnackIntroSection,
+  snackHero: SnackHeroSection,
+  snackStory: SnackStorySection,
+  snackBurst: SnackBurstSection,
+  snackGrid: SnackGridSection,
+  snackPack: SnackPackSection,
+  snackRack: SnackRackSection,
+  snackNewsletter: SnackNewsletterSection,
 };
 
 export function LandingSections({ sections, ctx }: { sections: SectionRow[]; ctx: Ctx }) {
